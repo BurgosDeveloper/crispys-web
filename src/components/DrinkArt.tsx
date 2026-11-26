@@ -21,12 +21,14 @@ export function DrinkArt({ kind, className = "" }: DrinkArtProps) {
       className={`relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#232329] via-[#18181d] to-[#121215] p-3 ${className}`}
     >
       <div
-        className="pointer-events-none absolute -top-6 h-24 w-24 rounded-full blur-2xl opacity-35"
-        style={{ backgroundColor: info.accent }}
+        className="pointer-events-none absolute -top-6 h-28 w-28 rounded-full opacity-35"
+        style={{
+          background: `radial-gradient(circle, ${info.accent} 0%, transparent 70%)`,
+        }}
       />
       <svg
         viewBox="0 0 80 80"
-        className="relative z-10 h-16 w-16 drop-shadow-[0_8px_14px_rgba(0,0,0,0.45)]"
+        className="relative z-10 h-16 w-16"
         fill="none"
         aria-hidden="true"
       >

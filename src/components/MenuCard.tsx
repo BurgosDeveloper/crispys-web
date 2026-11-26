@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { memo } from "react";
 import { Plus, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { MenuItem } from "../types";
 import { formatEur } from "../utils/format";
@@ -12,7 +12,7 @@ interface MenuCardProps {
   onQuickAdd: (item: MenuItem) => void;
 }
 
-export function MenuCard({
+export const MenuCard = memo(function MenuCard({
   item,
   qtyInCart,
   storeOpen,
@@ -32,14 +32,8 @@ export function MenuCard({
   };
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      whileHover={disabled ? undefined : { y: -4 }}
-      transition={{ duration: 0.28 }}
-      className={`clay-glass-card group relative flex flex-col overflow-hidden rounded-[1.75rem] p-3 transition-opacity ${
+    <article
+      className={`clay-glass-card contain-card group relative flex flex-col overflow-hidden rounded-[1.75rem] p-3 transition-transform duration-200 hover:-translate-y-1 ${
         !item.available ? "opacity-60" : ""
       }`}
     >
@@ -53,7 +47,7 @@ export function MenuCard({
           src={item.imageUrl}
           alt={item.name}
           width={560}
-          className="aspect-[4/3.6] w-full transition-transform duration-500 group-hover:scale-[1.04]"
+          className="aspect-[4/3.6] w-full transition-transform duration-300 group-hover:scale-[1.03]"
         />
 
         {/* Insignias */}
@@ -65,7 +59,7 @@ export function MenuCard({
             </span>
           )}
           {!item.available && (
-            <span className="rounded-full bg-[#121213]/85 px-2.5 py-1 text-[11px] font-semibold text-[#F4F1EA] backdrop-blur-md">
+            <span className="rounded-full border border-white/10 bg-[#121213]/92 px-2.5 py-1 text-[11px] font-semibold text-[#F4F1EA]">
               Agotado hoy
             </span>
           )}
@@ -73,17 +67,13 @@ export function MenuCard({
 
         {/* Cantidad actual en pedido */}
         {qtyInCart > 0 && (
-          <motion.span
-            initial={{ scale: 0.5 }}
-            animate={{ scale: 1 }}
-            className="clay-btn-whatsapp absolute top-2.5 right-2.5 flex h-7 min-w-7 items-center justify-center rounded-full px-2 font-display text-xs font-bold"
-          >
+          <span className="clay-btn-whatsapp absolute top-2.5 right-2.5 flex h-7 min-w-7 items-center justify-center rounded-full px-2 font-display text-xs font-bold">
             {qtyInCart} en tu pedido
-          </motion.span>
+          </span>
         )}
 
         {/* Precio en € flotando abajo */}
-        <div className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-2xl bg-[#121213]/85 px-3 py-1 font-display text-base font-bold text-[#E8A824] backdrop-blur-md border border-white/10">
+        <div className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-2xl border border-white/12 bg-[#121213]/92 px-3 py-1 font-display text-base font-bold text-[#E8A824]">
           {formatEur(item.priceEur)}
         </div>
       </button>
@@ -126,6 +116,6 @@ export function MenuCard({
           </button>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
-}
+});

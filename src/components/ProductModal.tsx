@@ -101,7 +101,7 @@ export function ProductModal({
           exit={{ y: 60, opacity: 0, scale: 0.97 }}
           transition={{ type: "spring", stiffness: 360, damping: 30 }}
           onClick={(e) => e.stopPropagation()}
-          className="clay-glass-card relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] sm:rounded-[2rem]"
+          className="clay-glass-overlay relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] sm:rounded-[2rem]"
         >
           {/* Botón cerrar */}
           <button

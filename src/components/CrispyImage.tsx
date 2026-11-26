@@ -35,7 +35,7 @@ export function CrispyImage({
 
   return (
     <div className={`relative overflow-hidden bg-[#1b1b20] ${className}`}>
-      {!loaded && <div className="absolute inset-0 skeleton-shimmer" />}
+      {!loaded && <div className="absolute inset-0 bg-[#1e1e24]" />}
       <img
         src={finalSrc}
         alt={alt}
@@ -49,7 +49,7 @@ export function CrispyImage({
           }
           setLoaded(true);
         }}
-        className={`h-full w-full object-cover transition-opacity duration-500 ${
+        className={`h-full w-full object-cover transition-opacity duration-300 ${
           loaded ? "opacity-100" : "opacity-0"
         }`}
       />

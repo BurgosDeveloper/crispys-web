@@ -24,38 +24,52 @@
 
   body {
     overflow-x: hidden;
+    background-color: #121213;
     background-image:
-      radial-gradient(circle at 15% 10%, rgba(232, 168, 36, 0.08), transparent 40%),
-      radial-gradient(circle at 85% 25%, rgba(232, 168, 36, 0.05), transparent 42%),
-      radial-gradient(circle at 50% 85%, rgba(30, 155, 86, 0.05), transparent 45%);
-    background-attachment: fixed;
+      radial-gradient(circle at 15% 6%, rgba(232, 168, 36, 0.09), transparent 36%),
+      radial-gradient(circle at 85% 18%, rgba(232, 168, 36, 0.05), transparent 38%),
+      radial-gradient(circle at 50% 88%, rgba(30, 155, 86, 0.05), transparent 42%);
+    background-repeat: no-repeat;
   }
 }
 
-/* Superficie Glassmorphism + Claymorphism sin colores chillones */
+/* Superficies Glass + Clay optimizadas para scroll a 60 FPS */
 .clay-glass-card {
   background: linear-gradient(
     145deg,
-    rgba(36, 36, 42, 0.82) 0%,
-    rgba(22, 22, 26, 0.88) 100%
+    rgba(36, 36, 42, 0.94) 0%,
+    rgba(22, 22, 26, 0.97) 100%
   );
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(244, 241, 234, 0.11);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.14),
-    inset 0 -8px 18px rgba(0, 0, 0, 0.35),
-    0 16px 36px -12px rgba(0, 0, 0, 0.65);
+    inset 0 1px 1px rgba(255, 255, 255, 0.15),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.34),
+    0 10px 24px -10px rgba(0, 0, 0, 0.58);
 }
 
 .clay-glass-soft {
-  background: rgba(28, 28, 33, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(28, 28, 33, 0.88);
   border: 1px solid rgba(244, 241, 234, 0.09);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 10px 26px -10px rgba(0, 0, 0, 0.55);
+    0 8px 18px -10px rgba(0, 0, 0, 0.45);
+}
+
+/* Vidrio esmerilado real reservado solo para barras fijas y modales flotantes */
+.clay-glass-overlay {
+  background: linear-gradient(
+    145deg,
+    rgba(34, 34, 40, 0.84) 0%,
+    rgba(20, 20, 24, 0.9) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transform: translateZ(0);
+  border: 1px solid rgba(244, 241, 234, 0.13);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.35),
+    0 12px 28px -8px rgba(0, 0, 0, 0.65);
 }
 
 .clay-cream-card {
@@ -65,7 +79,7 @@
   box-shadow:
     inset 0 2px 3px rgba(255, 255, 255, 0.9),
     inset 0 -8px 16px rgba(192, 180, 160, 0.45),
-    0 16px 34px -10px rgba(0, 0, 0, 0.55);
+    0 14px 28px -10px rgba(0, 0, 0, 0.52);
 }
 
 .clay-btn-gold {
@@ -75,16 +89,12 @@
   box-shadow:
     inset 0 2px 3px rgba(255, 246, 214, 0.65),
     inset 0 -5px 10px rgba(154, 98, 6, 0.42),
-    0 10px 24px -6px rgba(232, 168, 36, 0.42);
-  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    0 8px 20px -6px rgba(232, 168, 36, 0.4);
+  transition: transform 0.15s ease, filter 0.18s ease;
 }
 
 .clay-btn-gold:hover {
   filter: brightness(1.04);
-  box-shadow:
-    inset 0 2px 4px rgba(255, 246, 214, 0.72),
-    inset 0 -4px 10px rgba(154, 98, 6, 0.42),
-    0 14px 28px -6px rgba(232, 168, 36, 0.52);
 }
 
 .clay-btn-gold:active {
@@ -98,16 +108,12 @@
   box-shadow:
     inset 0 2px 3px rgba(199, 247, 218, 0.38),
     inset 0 -5px 12px rgba(12, 74, 39, 0.48),
-    0 12px 28px -6px rgba(30, 155, 86, 0.44);
-  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    0 10px 24px -6px rgba(30, 155, 86, 0.42);
+  transition: transform 0.15s ease, filter 0.18s ease;
 }
 
 .clay-btn-whatsapp:hover {
   filter: brightness(1.05);
-  box-shadow:
-    inset 0 2px 4px rgba(199, 247, 218, 0.44),
-    inset 0 -4px 12px rgba(12, 74, 39, 0.48),
-    0 16px 32px -6px rgba(30, 155, 86, 0.54);
 }
 
 .clay-btn-whatsapp:active {
@@ -129,7 +135,31 @@
   box-shadow:
     inset 0 2px 2px rgba(255, 248, 224, 0.65),
     inset 0 -3px 6px rgba(168, 108, 9, 0.38),
-    0 8px 18px -6px rgba(232, 168, 36, 0.42);
+    0 6px 14px -5px rgba(232, 168, 36, 0.4);
+}
+
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(1.5deg);
+  }
+}
+
+.animate-mascot-float {
+  animation: mascot-float 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.menu-section-opt {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 680px;
+}
+
+.contain-card {
+  contain: layout style paint;
 }
 
 @keyframes shimmer {

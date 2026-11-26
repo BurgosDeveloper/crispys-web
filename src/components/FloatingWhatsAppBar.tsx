@@ -23,7 +23,7 @@ export function FloatingWhatsAppBar({
         transition={{ delay: 0.25, type: "spring", stiffness: 280, damping: 24 }}
         className="pointer-events-auto mx-auto max-w-3xl"
       >
-        <div className="clay-glass-card flex items-center justify-between gap-2.5 rounded-[1.5rem] p-2 sm:gap-3 sm:rounded-[1.75rem] sm:p-3">
+        <div className="clay-glass-overlay flex items-center justify-between gap-2.5 rounded-[1.5rem] p-2 sm:gap-3 sm:rounded-[1.75rem] sm:p-3">
           <div className="flex min-w-0 items-center gap-2.5 pl-1 sm:gap-3 sm:pl-2">
             <div className="clay-chip relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl xs:flex sm:flex sm:h-11 sm:w-11">
               <ShoppingBag className="h-5 w-5 text-[#E8A824]" />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import type {
   CartItem,
@@ -71,12 +71,12 @@ export function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
       setToastMsg((cur) => (cur === msg ? "" : cur));
     }, 2200);
-  };
+  }, []);
 
   const extrasCatalog = useMemo(
     () => items.filter((i) => i.category === "extras" && i.available),
@@ -98,18 +98,18 @@ export function HomePage() {
 
   const { count, totalEur } = useMemo(() => getCartTotals(cart), [cart]);
 
-  const handleOpenProduct = (item: MenuItem) => {
+  const handleOpenProduct = useCallback((item: MenuItem) => {
     trackEvent("item_view", item.slug);
     setSelectedItem(item);
-  };
+  }, []);
 
-  const handleAddToCart = (newItem: CartItem) => {
+  const handleAddToCart = useCallback((newItem: CartItem) => {
     trackEvent("add_to_cart", newItem.slug);
     setCart((prev) => [...prev, newItem]);
     showToast(`Agregaste ${newItem.name} a tu pedido`);
-  };
+  }, [showToast]);
 
-  const handleQuickAdd = (item: MenuItem) => {
+  const handleQuickAdd = useCallback((item: MenuItem) => {
     if (!item.available || !settings.storeOpen) return;
     trackEvent("add_to_cart", item.slug);
     setCart((prev) => {
@@ -144,7 +144,7 @@ export function HomePage() {
       ];
     });
     showToast(`+1 ${item.name} agregado`);
-  };
+  }, [settings.storeOpen, showToast]);
 
   const handleUpdateQty = (uid: string, delta: number) => {
     setCart((prev) =>
@@ -231,7 +231,7 @@ export function HomePage() {
               const secItems = items.filter((i) => i.category === secKey);
               if (secItems.length === 0) return null;
               return (
-                <section key={secKey}>
+                <section key={secKey} className="menu-section-opt">
                   <div className="mb-4 flex items-center justify-between">
                     <h2 className="font-display text-2xl font-bold text-[#F4F1EA]">
                       {SECTION_TITLES[secKey]}

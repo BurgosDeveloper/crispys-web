@@ -18,7 +18,7 @@ interface CategoryTabsProps {
 export function CategoryTabs({ active, onChange }: CategoryTabsProps) {
   return (
     <div className="sticky top-2 z-30 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-      <div className="clay-glass-card no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5">
+      <div className="clay-glass-overlay no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5">
         {CATEGORY_OPTIONS.map((cat) => {
           const isSelected = active === cat.key;
           return (
