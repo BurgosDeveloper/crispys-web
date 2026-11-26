@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-charcoal: #121213;
+  --color-charcoal-soft: #1a1a1e;
+  --color-cheddar: #e8a824;
+  --color-cheddar-light: #f2b93b;
+  --color-cheddar-deep: #b57a10;
+  --color-cream: #f4f1ea;
+  --color-cream-muted: #c9c3b8;
+  --color-wa: #1e9b56;
+  --color-wa-deep: #157740;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #121213;
+    color: #f4f1ea;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(232, 168, 36, 0.08), transparent 40%),
+      radial-gradient(circle at 85% 25%, rgba(232, 168, 36, 0.05), transparent 42%),
+      radial-gradient(circle at 50% 85%, rgba(30, 155, 86, 0.05), transparent 45%);
+    background-attachment: fixed;
+  }
+}
+
+/* Superficie Glassmorphism + Claymorphism sin colores chillones */
+.clay-glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(36, 36, 42, 0.82) 0%,
+    rgba(22, 22, 26, 0.88) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(244, 241, 234, 0.11);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.35),
+    0 16px 36px -12px rgba(0, 0, 0, 0.65);
+}
+
+.clay-glass-soft {
+  background: rgba(28, 28, 33, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(244, 241, 234, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 26px -10px rgba(0, 0, 0, 0.55);
+}
+
+.clay-cream-card {
+  background: linear-gradient(155deg, #f7f4ee 0%, #ebe5da 100%);
+  color: #161618;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    inset 0 -8px 16px rgba(192, 180, 160, 0.45),
+    0 16px 34px -10px rgba(0, 0, 0, 0.55);
+}
+
+.clay-btn-gold {
+  background: linear-gradient(180deg, #f2b93b 0%, #e8a824 58%, #cf8f15 100%);
+  color: #151412;
+  border: 1px solid rgba(255, 232, 179, 0.48);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 246, 214, 0.65),
+    inset 0 -5px 10px rgba(154, 98, 6, 0.42),
+    0 10px 24px -6px rgba(232, 168, 36, 0.42);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.clay-btn-gold:hover {
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 246, 214, 0.72),
+    inset 0 -4px 10px rgba(154, 98, 6, 0.42),
+    0 14px 28px -6px rgba(232, 168, 36, 0.52);
+}
+
+.clay-btn-gold:active {
+  transform: scale(0.97) translateY(1px);
+}
+
+.clay-btn-whatsapp {
+  background: linear-gradient(180deg, #25af63 0%, #1e9b56 60%, #177c44 100%);
+  color: #f9fbf9;
+  border: 1px solid rgba(173, 240, 200, 0.36);
+  box-shadow:
+    inset 0 2px 3px rgba(199, 247, 218, 0.38),
+    inset 0 -5px 12px rgba(12, 74, 39, 0.48),
+    0 12px 28px -6px rgba(30, 155, 86, 0.44);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.clay-btn-whatsapp:hover {
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 2px 4px rgba(199, 247, 218, 0.44),
+    inset 0 -4px 12px rgba(12, 74, 39, 0.48),
+    0 16px 32px -6px rgba(30, 155, 86, 0.54);
+}
+
+.clay-btn-whatsapp:active {
+  transform: scale(0.97) translateY(1px);
+}
+
+.clay-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.28);
+}
+
+.clay-chip-active {
+  background: linear-gradient(180deg, #f2b93b 0%, #e8a824 100%);
+  color: #141311;
+  border: 1px solid rgba(255, 236, 189, 0.55);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 248, 224, 0.65),
+    inset 0 -3px 6px rgba(168, 108, 9, 0.38),
+    0 8px 18px -6px rgba(232, 168, 36, 0.42);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(232, 168, 36, 0.11) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

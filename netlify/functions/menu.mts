@@ -1,0 +1,69 @@
+import type { Config } from "@netlify/functions";
+import { ensureSchema, FREE_TOPPINGS, getSql } from "./lib/db.mts";
+import { jsonResponse } from "./lib/security.mts";
+
+export default async (req: Request) => {
+  if (req.method !== "GET") {
+    return jsonResponse({ error: "Método no permitido." }, 405);
+  }
+
+  try {
+    await ensureSchema();
+    const sql = getSql();
+
+    const [items, settingsRows] = await Promise.all([
+      sql`
+        SELECT
+          id,
+          slug,
+          name,
+          category,
+          description,
+          price_eur::float AS "priceEur",
+          image_url AS "imageUrl",
+          badge,
+          supports_toppings AS "supportsToppings",
+          supports_fries AS "supportsFries",
+          available,
+          sort_order AS "sortOrder"
+        FROM menu_items
+        ORDER BY sort_order ASC, id ASC
+      `,
+      sql`
+        SELECT
+          store_open AS "storeOpen",
+          closed_message AS "closedMessage",
+          whatsapp_number AS "whatsappNumber",
+          fries_service_price::float AS "friesServicePrice",
+          announcement_text AS "announcementText"
+        FROM store_settings
+        WHERE id = 1
+      `,
+    ]);
+
+    const settings = settingsRows[0] ?? {
+      storeOpen: true,
+      closedMessage: "Volvemos pronto con las brasas listas.",
+      whatsappNumber: "584247233577",
+      friesServicePrice: 2,
+      announcementText: "Toppings gratis en todas tus hamburguesas · Delivery rápido",
+    };
+
+    return jsonResponse({
+      items,
+      settings,
+      freeToppings: FREE_TOPPINGS,
+    });
+  } catch (err) {
+    console.error("Error cargando menú:", err);
+    return jsonResponse(
+      { error: "No pudimos cargar el menú en este momento. Intenta de nuevo." },
+      500
+    );
+  }
+};
+
+export const config: Config = {
+  path: "/api/menu",
+  method: ["GET"],
+};

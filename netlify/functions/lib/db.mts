@@ -1,0 +1,153 @@
+import { neon } from "@neondatabase/serverless";
+
+export function getEnv(name: string): string | undefined {
+  const fromNetlify =
+    typeof Netlify !== "undefined" && Netlify?.env
+      ? Netlify.env.get(name)
+      : undefined;
+  return fromNetlify || process.env[name];
+}
+
+export function getSql() {
+  const url = getEnv("DATABASE_URL");
+  if (!url) {
+    throw new Error("Falta configurar la conexión a la base de datos.");
+  }
+  return neon(url);
+}
+
+let schemaPromise: Promise<void> | null = null;
+
+export async function ensureSchema() {
+  if (!schemaPromise) {
+    schemaPromise = runMigrations().catch((err) => {
+      schemaPromise = null;
+      throw err;
+    });
+  }
+  return schemaPromise;
+}
+
+async function runMigrations() {
+  const sql = getSql();
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS menu_items (
+      id SERIAL PRIMARY KEY,
+      slug VARCHAR(64) UNIQUE NOT NULL,
+      name VARCHAR(120) NOT NULL,
+      category VARCHAR(32) NOT NULL,
+      description TEXT NOT NULL,
+      price_eur NUMERIC(10, 2) NOT NULL,
+      image_url TEXT NOT NULL,
+      badge VARCHAR(40),
+      supports_toppings BOOLEAN NOT NULL DEFAULT FALSE,
+      supports_fries BOOLEAN NOT NULL DEFAULT FALSE,
+      available BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS orders (
+      id SERIAL PRIMARY KEY,
+      order_code VARCHAR(24) UNIQUE NOT NULL,
+      customer_name VARCHAR(80) NOT NULL,
+      delivery_type VARCHAR(16) NOT NULL,
+      status VARCHAR(24) NOT NULL DEFAULT 'enviado',
+      total_eur NUMERIC(10, 2) NOT NULL,
+      items_count INTEGER NOT NULL,
+      whatsapp_message TEXT NOT NULL,
+      ip_hash VARCHAR(64) NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS order_items (
+      id SERIAL PRIMARY KEY,
+      order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      menu_item_id INTEGER REFERENCES menu_items(id) ON DELETE SET NULL,
+      item_name VARCHAR(120) NOT NULL,
+      category VARCHAR(32) NOT NULL,
+      quantity INTEGER NOT NULL,
+      unit_price_eur NUMERIC(10, 2) NOT NULL,
+      free_toppings TEXT[] NOT NULL DEFAULT '{}',
+      with_fries BOOLEAN NOT NULL DEFAULT FALSE,
+      fries_price_eur NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      extras_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      line_total_eur NUMERIC(10, 2) NOT NULL
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS site_events (
+      id BIGSERIAL PRIMARY KEY,
+      event_type VARCHAR(32) NOT NULL,
+      item_slug VARCHAR(64),
+      session_id VARCHAR(64),
+      device_type VARCHAR(16),
+      ip_hash VARCHAR(64),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS store_settings (
+      id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+      store_open BOOLEAN NOT NULL DEFAULT TRUE,
+      closed_message TEXT NOT NULL DEFAULT 'Estamos preparando las brasas. Volvemos pronto para recibir tu pedido.',
+      whatsapp_number VARCHAR(24) NOT NULL DEFAULT '584247233577',
+      fries_service_price NUMERIC(10, 2) NOT NULL DEFAULT 2.00,
+      announcement_text TEXT NOT NULL DEFAULT '¡Toppings gratis en todas tus hamburguesas!',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS admin_users (
+      id SERIAL PRIMARY KEY,
+      username VARCHAR(40) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      failed_attempts INTEGER NOT NULL DEFAULT 0,
+      locked_until TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key VARCHAR(128) PRIMARY KEY,
+      hits INTEGER NOT NULL DEFAULT 1,
+      reset_at TIMESTAMPTZ NOT NULL
+    )
+  `;
+
+  await sql`CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_site_events_created_at ON site_events(created_at DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_site_events_type ON site_events(event_type)`;
+
+  await sql`
+    INSERT INTO store_settings (id, store_open, closed_message, whatsapp_number, fries_service_price, announcement_text)
+    VALUES (
+      1,
+      TRUE,
+      'Ahora mismo estamos cerrados, pero pronto volvemos a encender la plancha.',
+      '584247233577',
+      2.00,
+      'Toppings gratis en todas tus hamburguesas · Delivery rápido'
+    )
+    ON CONFLICT (id) DO NOTHING
+  `;
+}
+
+export const FREE_TOPPINGS = [
+  { id: "jalapenos", name: "Jalapeños picantes", image: "/images/menu/DSC_1024.jpg" },
+  { id: "cebolla-caramelizada", name: "Cebolla caramelizada", image: "/images/menu/DSC_1032.jpg" },
+  { id: "sweet-relish", name: "Sweet relish", image: "/images/menu/DSC_1023.jpg" },
+  { id: "maiz", name: "Maíz", image: "/images/menu/DSC_1025.jpg" },
+  { id: "pepinillos", name: "Pepinillos", image: "/images/menu/DSC_1029.jpg" },
+];

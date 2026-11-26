@@ -1,0 +1,16 @@
+# Dependencias y compilado
+node_modules
+dist
+dist-ssr
+
+# Secretos locales y estado de Netlify (NUNCA subir al repositorio)
+.env
+.env.*
+.netlify
+
+# Registros y sistema
+*.log
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
+Thumbs.db
