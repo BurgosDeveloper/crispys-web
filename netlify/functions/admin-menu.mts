@@ -20,7 +20,17 @@ const CreateItemSchema = z.object({
   available: z.boolean().optional().default(true),
 });
 
-const UpdateItemSchema = CreateItemSchema.partial();
+const UpdateItemSchema = z.object({
+  name: z.string().min(2).max(80).optional(),
+  category: z.enum(["burgers", "specials", "nuggets", "extras", "drinks"]).optional(),
+  description: z.string().min(3).max(300).optional(),
+  priceEur: z.number().min(0.5).max(200).optional(),
+  imageUrl: z.string().min(3).max(300).optional(),
+  badge: z.string().max(30).nullable().optional(),
+  supportsToppings: z.boolean().optional(),
+  supportsFries: z.boolean().optional(),
+  available: z.boolean().optional(),
+});
 
 export default async (req: Request, context: Context) => {
   const admin = requireAdmin(req);

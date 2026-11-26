@@ -23,9 +23,9 @@ export function FloatingWhatsAppBar({
         transition={{ delay: 0.25, type: "spring", stiffness: 280, damping: 24 }}
         className="pointer-events-auto mx-auto max-w-3xl"
       >
-        <div className="clay-glass-card flex items-center justify-between gap-3 rounded-[1.75rem] p-2.5 sm:p-3">
-          <div className="flex items-center gap-3 pl-2">
-            <div className="clay-chip relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl">
+        <div className="clay-glass-card flex items-center justify-between gap-2.5 rounded-[1.5rem] p-2 sm:gap-3 sm:rounded-[1.75rem] sm:p-3">
+          <div className="flex min-w-0 items-center gap-2.5 pl-1 sm:gap-3 sm:pl-2">
+            <div className="clay-chip relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl xs:flex sm:flex sm:h-11 sm:w-11">
               <ShoppingBag className="h-5 w-5 text-[#E8A824]" />
               {count > 0 && (
                 <motion.span
@@ -38,23 +38,23 @@ export function FloatingWhatsAppBar({
                 </motion.span>
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               {count > 0 ? (
                 <>
-                  <p className="text-xs font-medium text-[#C9C3B8]">
-                    {count === 1 ? "1 producto listo" : `${count} productos listos`}
+                  <p className="truncate text-[11px] font-medium text-[#C9C3B8] sm:text-xs">
+                    {count === 1 ? "1 producto" : `${count} productos`}
                   </p>
-                  <p className="font-display text-lg leading-tight font-bold text-[#F4F1EA]">
+                  <p className="truncate font-display text-base leading-tight font-bold text-[#F4F1EA] sm:text-lg">
                     Total: <span className="text-[#E8A824]">{formatEur(totalEur)}</span>
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="font-display text-sm font-bold text-[#F4F1EA] sm:text-base">
-                    Tu pedido está vacío
+                  <p className="truncate font-display text-xs font-bold text-[#F4F1EA] sm:text-base">
+                    Tu pedido vacío
                   </p>
-                  <p className="text-xs text-[#C9C3B8]">
-                    Elige arriba y envía por aquí
+                  <p className="truncate text-[11px] text-[#C9C3B8] sm:text-xs">
+                    Elige arriba y envía
                   </p>
                 </>
               )}
@@ -65,9 +65,9 @@ export function FloatingWhatsAppBar({
             type="button"
             disabled={!storeOpen}
             onClick={onClick}
-            className="clay-btn-whatsapp flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl px-4 py-3.5 font-display text-sm font-bold sm:px-6 sm:text-base disabled:cursor-not-allowed disabled:opacity-50"
+            className="clay-btn-whatsapp flex shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-3.5 py-3 font-display text-xs font-bold whitespace-nowrap sm:gap-2 sm:px-6 sm:py-3.5 sm:text-base disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <MessageCircle className="h-5 w-5" />
+            <MessageCircle className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
             <span>Enviar pedido a WhatsApp</span>
           </button>
         </div>
