@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Flame, Gift, MapPin, Sparkles } from "lucide-react";
 import type { FreeTopping, StoreSettings } from "../types";
 import { CrispyImage } from "./CrispyImage";
+import { OrderGuideMotion } from "./OrderGuideMotion";
 
 interface HeroShowcaseProps {
   settings: StoreSettings;
@@ -64,7 +65,7 @@ export function HeroShowcase({
 
         {/* Hero principal Glass + Clay */}
         <div className="clay-glass-card relative overflow-hidden rounded-[2rem] p-5 sm:p-8 lg:p-10">
-          {/* Halos radiales ligeros sin blur de filtro */}
+          {/* Halos radiales ligeros */}
           <div
             className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full"
             style={{
@@ -80,9 +81,9 @@ export function HeroShowcase({
             }}
           />
 
-          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
-            {/* Columna izquierda: copy directo */}
-            <div className="lg:col-span-7">
+          <div className="relative z-10 grid items-center gap-7 lg:grid-cols-12">
+            {/* Columna izquierda: copy ultra corto y directo */}
+            <div className="lg:col-span-6">
               {settings.announcementText && (
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
@@ -99,43 +100,22 @@ export function HeroShowcase({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.12, duration: 0.38 }}
-                className="font-display text-3xl leading-[1.08] font-bold tracking-tight text-[#F4F1EA] sm:text-5xl lg:text-[3.4rem]"
+                className="font-display text-3xl leading-[1.08] font-bold tracking-tight text-[#F4F1EA] sm:text-5xl"
               >
-                Tu burger favorita,{" "}
-                <span className="text-[#E8A824]">lista en 3 toques</span>
+                Pide tu Crispys{" "}
+                <span className="text-[#E8A824]">en 3 pasos</span>
               </motion.h1>
 
               <motion.p
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.18, duration: 0.38 }}
-                className="mt-3 max-w-xl text-base leading-relaxed text-[#C9C3B8] sm:text-lg"
+                className="mt-3 max-w-lg text-base leading-relaxed text-[#C9C3B8] sm:text-lg"
               >
-                Elige lo que te provoca, suma tus toppings{" "}
-                <strong className="font-semibold text-[#F4F1EA]">gratis</strong> y manda
-                tu pedido directo a nuestro WhatsApp. Sin registros ni enredos.
+                Sin registros. Eliges, pones{" "}
+                <strong className="font-semibold text-[#F4F1EA]">tu nombre</strong> y
+                sale directo a WhatsApp.
               </motion.p>
-
-              {/* 3 pasos súper claros */}
-              <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-3">
-                {[
-                  { num: "1", text: "Elige tu burger" },
-                  { num: "2", text: "Ponle toppings gratis" },
-                  { num: "3", text: "Envía a WhatsApp" },
-                ].map((step) => (
-                  <div
-                    key={step.num}
-                    className="clay-glass-soft flex flex-col items-start rounded-2xl p-3 sm:flex-row sm:items-center sm:gap-2.5"
-                  >
-                    <span className="clay-chip-active flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold">
-                      {step.num}
-                    </span>
-                    <span className="mt-1.5 text-xs leading-tight font-medium text-[#F4F1EA] sm:mt-0 sm:text-sm">
-                      {step.text}
-                    </span>
-                  </div>
-                ))}
-              </div>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button
@@ -144,79 +124,31 @@ export function HeroShowcase({
                   className="clay-btn-gold inline-flex cursor-pointer items-center gap-2 rounded-2xl px-6 py-3.5 font-display text-base font-semibold"
                 >
                   <Flame className="h-5 w-5" />
-                  Ver el menú ahora
+                  Ver el menú
                 </button>
                 <div className="clay-chip inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-xs font-medium text-[#C9C3B8] sm:text-sm">
                   <MapPin className="h-4 w-4 text-[#E8A824]" />
-                  <span>Delivery o retiro en local</span>
+                  <span>Delivery o retiro · Pagos por WhatsApp</span>
                 </div>
               </div>
             </div>
 
-            {/* Columna derecha: composición visual con fotos reales + mascota */}
-            <div className="relative lg:col-span-5">
-              <div className="relative mx-auto max-w-[340px] sm:max-w-[380px]">
-                <div className="clay-cream-card relative overflow-hidden rounded-[2rem] p-2.5">
-                  <CrispyImage
-                    src="/images/menu/DSC_0975.jpg"
-                    alt="Hamburguesa Crispys recién hecha con papas fritas"
-                    width={760}
-                    eager
-                    className="aspect-[4/4.2] rounded-[1.5rem]"
-                  />
-                  <div className="mt-2.5 flex items-center justify-between px-2 pb-1">
-                    <div>
-                      <p className="font-display text-base font-bold text-[#161618]">
-                        Crispys + Papas
-                      </p>
-                      <p className="text-xs text-[#545049]">
-                        Pollo crujiente, queso, tocineta y huevo
-                      </p>
-                    </div>
-                    <span className="rounded-xl bg-[#161618] px-3 py-1 font-display text-sm font-bold text-[#E8A824]">
-                      7€
-                    </span>
-                  </div>
-                </div>
-
-                {/* Sombra estática bajo la mascota + animación GPU pura */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-2 -bottom-6 z-10 h-5 w-24 rounded-full bg-black/55 sm:-right-4 sm:w-28"
-                  style={{
-                    background:
-                      "radial-gradient(ellipse at center, rgba(0,0,0,0.65) 0%, transparent 72%)",
-                  }}
-                />
-                <img
-                  src="/images/brand/crispys-mascot.png"
-                  alt="Mascota Crispys"
-                  className="animate-mascot-float pointer-events-none absolute -right-4 -bottom-5 z-20 h-28 w-28 sm:-right-7 sm:h-32 sm:w-32"
-                />
-
-                {/* Tarjeta flotante de servicio de papas */}
-                <div className="clay-glass-card absolute -top-3 -left-3 z-20 rounded-2xl px-3.5 py-2 sm:-left-6">
-                  <p className="font-display text-xs font-bold text-[#E8A824]">
-                    +2€ Papas fritas
-                  </p>
-                  <p className="text-[11px] text-[#C9C3B8]">
-                    Súmalas a cualquier burger
-                  </p>
-                </div>
-              </div>
+            {/* Columna derecha: guía visual animada con Motion Graphics (sin pedido de ejemplo) */}
+            <div className="lg:col-span-6">
+              <OrderGuideMotion />
             </div>
           </div>
 
-          {/* Tira de Toppings GRATIS */}
-          <div className="clay-glass-soft relative z-10 mt-8 rounded-2xl p-3.5 sm:p-4">
+          {/* Tira de Toppings GRATIS (máximo 3 por burger) */}
+          <div className="clay-glass-soft relative z-10 mt-7 rounded-2xl p-3.5 sm:p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <span className="clay-chip-active inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-bold">
+                <span className="clay-chip-active inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-bold">
                   <Gift className="h-3.5 w-3.5" />
-                  ¡GRATIS!
+                  ¡HASTA 3 GRATIS!
                 </span>
                 <span className="text-xs font-medium text-[#C9C3B8] sm:text-sm">
-                  Elige sin costo extra en tu hamburguesa:
+                  Elige hasta 3 sin costo extra en cada hamburguesa:
                 </span>
               </div>
 

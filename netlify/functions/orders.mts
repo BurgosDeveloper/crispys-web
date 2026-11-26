@@ -22,7 +22,7 @@ const OrderSchema = z.object({
       z.object({
         menuItemId: z.number().int().positive(),
         quantity: z.number().int().min(1).max(20),
-        freeToppings: z.array(z.string().max(40)).max(5).optional().default([]),
+        freeToppings: z.array(z.string().max(40)).max(3).optional().default([]),
         withFries: z.boolean().optional().default(false),
         extras: z
           .array(
@@ -144,7 +144,7 @@ export default async (req: Request, context: Context) => {
       const validToppings = dbItem.supportsToppings
         ? Array.from(
             new Set(reqItem.freeToppings.filter((t) => ALLOWED_TOPPINGS.has(t)))
-          )
+          ).slice(0, 3)
         : [];
       const withFries = Boolean(dbItem.supportsFries && reqItem.withFries);
       const friesUnitPrice = withFries ? friesPriceSetting : 0;

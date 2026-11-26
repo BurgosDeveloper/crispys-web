@@ -50,7 +50,7 @@ export const MenuCard = memo(function MenuCard({
           className="aspect-[4/3.6] w-full transition-transform duration-300 group-hover:scale-[1.03]"
         />
 
-        {/* Insignias */}
+        {/* Insignias arriba izquierda */}
         <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
           {item.badge && (
             <span className="clay-chip-active inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display text-[11px] font-bold tracking-wide">
@@ -72,7 +72,16 @@ export const MenuCard = memo(function MenuCard({
           </span>
         )}
 
-        {/* Precio en € flotando abajo */}
+        {/* Mascota animada en TODAS las tarjetas (esquina inferior izquierda) */}
+        <img
+          src="/images/brand/crispys-mascot-sm.png"
+          alt=""
+          aria-hidden="true"
+          style={{ animationDelay: `${(item.id % 5) * -0.75}s` }}
+          className="animate-mascot-float pointer-events-none absolute bottom-1.5 left-2 z-10 h-11 w-11"
+        />
+
+        {/* Precio en € flotando abajo derecha */}
         <div className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-2xl border border-white/12 bg-[#121213]/92 px-3 py-1 font-display text-base font-bold text-[#E8A824]">
           {formatEur(item.priceEur)}
         </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Check,
   CheckCircle2,
   Copy,
   MapPin,
@@ -22,6 +23,7 @@ import { formatEur, getCartItemLineTotal, getCartTotals } from "../utils/format"
 import { getDeviceType, getSessionId } from "../utils/tracking";
 import { CrispyImage } from "./CrispyImage";
 import { DeliveryLocationBanner } from "./DeliveryLocationBanner";
+import { PickupReadyBanner } from "./PickupReadyBanner";
 
 interface CheckoutDrawerProps {
   open: boolean;
@@ -57,6 +59,9 @@ export function CheckoutDrawer({
   const { totalEur } = getCartTotals(items);
 
   if (!open) return null;
+
+  const cleanNamePreview = customerName.trim();
+  const hasValidName = cleanNamePreview.length >= 2;
 
   const handleClose = () => {
     if (confirmation) {
@@ -114,7 +119,6 @@ export function CheckoutDrawer({
 
       setConfirmation(data as OrderConfirmation);
       onOrderSuccess();
-      // Intentar abrir WhatsApp de inmediato sin depender solo de popup
       window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
     } catch {
       setErrorMsg("Sin conexión en este momento. Revisa tu internet e intenta otra vez.");
@@ -153,17 +157,24 @@ export function CheckoutDrawer({
           onClick={(e) => e.stopPropagation()}
           className="clay-glass-overlay relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] sm:rounded-[2rem]"
         >
-          {/* Cabecera */}
+          {/* Cabecera con mascota animada */}
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#F4F1EA]">
-                {confirmation ? "¡Pedido listo para enviar!" : "Revisa y envía tu pedido"}
-              </h2>
-              <p className="text-xs text-[#C9C3B8]">
-                {confirmation
-                  ? `Código ${confirmation.orderCode}`
-                  : "Solo dinos tu nombre y cómo lo recibes"}
-              </p>
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/brand/crispys-mascot-sm.png"
+                alt="Mascota Crispys"
+                className="animate-mascot-float h-11 w-11 shrink-0"
+              />
+              <div>
+                <h2 className="font-display text-xl font-bold text-[#F4F1EA]">
+                  {confirmation ? "¡Pedido listo para enviar!" : "Revisa y envía tu pedido"}
+                </h2>
+                <p className="text-xs text-[#C9C3B8]">
+                  {confirmation
+                    ? `Código ${confirmation.orderCode}`
+                    : "Solo dinos tu nombre y cómo lo recibes"}
+                </p>
+              </div>
             </div>
             <button
               type="button"
@@ -183,8 +194,15 @@ export function CheckoutDrawer({
                 animate={{ opacity: 1, scale: 1 }}
                 className="space-y-4 text-center"
               >
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#1E9B56]/20 text-[#25AF63]">
-                  <CheckCircle2 className="h-10 w-10" />
+                <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+                  <img
+                    src="/images/brand/crispys-mascot.png"
+                    alt="Mascota Crispys celebrando"
+                    className="animate-mascot-float h-24 w-24"
+                  />
+                  <span className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full bg-[#1E9B56] text-white">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </span>
                 </div>
                 <div>
                   <p className="font-display text-2xl font-bold text-[#F4F1EA]">
@@ -198,7 +216,11 @@ export function CheckoutDrawer({
                   </p>
                 </div>
 
-                {deliveryType === "delivery" && <DeliveryLocationBanner />}
+                {deliveryType === "delivery" ? (
+                  <DeliveryLocationBanner />
+                ) : (
+                  <PickupReadyBanner />
+                )}
 
                 <a
                   href={confirmation.whatsappUrl}
@@ -341,12 +363,27 @@ export function CheckoutDrawer({
 
                 {/* Único dato: Tu nombre */}
                 <div>
-                  <label
-                    htmlFor="customer-name"
-                    className="mb-1.5 block font-display text-sm font-bold text-[#F4F1EA]"
-                  >
-                    Tu nombre
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label
+                      htmlFor="customer-name"
+                      className="block font-display text-sm font-bold text-[#F4F1EA]"
+                    >
+                      Tu nombre
+                    </label>
+                    <AnimatePresence>
+                      {hasValidName && (
+                        <motion.span
+                          initial={{ opacity: 0, scale: 0.85 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0 }}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#1E9B56]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#7AE5A6]"
+                        >
+                          <Check className="h-3 w-3" />
+                          ¡Listo, {cleanNamePreview}!
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </div>
                   <div className="clay-glass-soft flex items-center gap-2.5 rounded-2xl px-3.5 py-3 focus-within:border-[#E8A824]/60">
                     <User className="h-5 w-5 shrink-0 text-[#E8A824]" />
                     <input
@@ -395,9 +432,13 @@ export function CheckoutDrawer({
                   </div>
                 </div>
 
-                {/* Banner animado Motion Graphics si es Delivery */}
-                <AnimatePresence>
-                  {deliveryType === "delivery" && <DeliveryLocationBanner />}
+                {/* Banner animado Motion Graphics según entrega elegida */}
+                <AnimatePresence mode="wait">
+                  {deliveryType === "delivery" ? (
+                    <DeliveryLocationBanner key="delivery-banner" />
+                  ) : (
+                    <PickupReadyBanner key="pickup-banner" />
+                  )}
                 </AnimatePresence>
 
                 {/* Nota tranquila sobre pagos y delivery */}
@@ -417,7 +458,7 @@ export function CheckoutDrawer({
 
           {/* Botón final siempre accesible */}
           {!confirmation && items.length > 0 && (
-            <div className="border-t border-white/10 bg-[#141417]/95 p-4 backdrop-blur-md sm:px-6">
+            <div className="border-t border-white/10 bg-[#141417]/95 p-4 sm:px-6">
               <button
                 type="submit"
                 form="crispys-checkout-form"
