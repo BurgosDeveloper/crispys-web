@@ -2,22 +2,24 @@ import { motion } from "framer-motion";
 
 export function OrderGuideMotion() {
   return (
-    <div className="clay-glass-soft relative overflow-hidden rounded-[1.85rem] p-4 sm:p-5">
-      {/* Mascota animada dando la bienvenida */}
-      <img
-        src="/images/brand/crispys-mascot.png"
-        alt="Mascota Crispys"
-        className="animate-mascot-float pointer-events-none absolute -top-2 -right-2 z-20 h-20 w-20 sm:-top-3 sm:-right-3 sm:h-24 sm:w-24"
-      />
+    <div className="clay-glass-soft relative overflow-visible rounded-[1.85rem] p-4 sm:p-5">
+      {/* Encabezado con mascota completa y flotando libremente */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <span className="clay-chip-active inline-block rounded-full px-3 py-0.5 font-display text-[11px] font-bold">
+            GUÍA RÁPIDA
+          </span>
+          <h2 className="mt-1.5 font-display text-xl font-bold text-[#F4F1EA]">
+            Así de fácil pides
+          </h2>
+          <p className="text-xs text-[#C9C3B8]">En menos de 1 minuto</p>
+        </div>
 
-      <div className="pr-16 sm:pr-20">
-        <span className="clay-chip-active inline-block rounded-full px-3 py-0.5 font-display text-[11px] font-bold">
-          GUÍA RÁPIDA
-        </span>
-        <h2 className="mt-1.5 font-display text-xl font-bold text-[#F4F1EA]">
-          Así de fácil pides
-        </h2>
-        <p className="text-xs text-[#C9C3B8]">En menos de 1 minuto</p>
+        <img
+          src="/images/brand/crispys-mascot.png"
+          alt="Mascota Crispys"
+          className="animate-mascot-float h-20 w-20 shrink-0 sm:h-24 sm:w-24"
+        />
       </div>
 
       <div className="mt-4 space-y-2.5">
