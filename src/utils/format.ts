@@ -1,12 +1,11 @@
 import type { CartItem } from "../types";
 
 export function formatEur(amount: number): string {
-  const fixed = amount.toFixed(2).replace(".", ",");
-  return `${fixed.endsWith(",00") ? fixed.slice(0, -3) : fixed}€`;
+  return `€ ${amount.toFixed(2).replace(".", ",")}`;
 }
 
 export function formatEurDecimals(amount: number): string {
-  return `${amount.toFixed(2).replace(".", ",")}€`;
+  return `€ ${amount.toFixed(2).replace(".", ",")}`;
 }
 
 export function getCartItemUnitTotal(item: CartItem): number {
@@ -27,4 +26,29 @@ export function getCartTotals(items: CartItem[]): { count: number; totalEur: num
     totalEur += getCartItemLineTotal(item);
   }
   return { count, totalEur: Number(totalEur.toFixed(2)) };
+}
+
+const REMOVABLE_CATALOG: Array<{ match: string; label: string }> = [
+  { match: "lechuga", label: "Sin lechuga" },
+  { match: "tomate", label: "Sin tomate" },
+  { match: "cebolla", label: "Sin cebolla" },
+  { match: "pepinillos", label: "Sin pepinillos" },
+  { match: "papas ralladas", label: "Sin papas ralladas" },
+  { match: "huevo frito", label: "Sin huevo frito" },
+  { match: "tocineta", label: "Sin tocineta" },
+  { match: "queso", label: "Sin queso" },
+  { match: "salsa de la casa", label: "Sin salsa de la casa" },
+  { match: "salsa smash", label: "Sin salsa smash" },
+  { match: "salsa tasty", label: "Sin salsa tasty" },
+];
+
+export function getRemovableIngredients(description: string): string[] {
+  const lower = description.toLowerCase();
+  const found: string[] = [];
+  for (const entry of REMOVABLE_CATALOG) {
+    if (lower.includes(entry.match)) {
+      found.push(entry.label);
+    }
+  }
+  return found;
 }

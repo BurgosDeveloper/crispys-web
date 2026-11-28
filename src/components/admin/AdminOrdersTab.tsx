@@ -15,6 +15,8 @@ interface OrderRow {
     itemName: string;
     quantity: number;
     freeToppings: string[];
+    removedIngredients?: string[];
+    note?: string;
     withFries: boolean;
     extras: Array<{ name: string; quantity: number }>;
     lineTotalEur: number;
@@ -238,6 +240,11 @@ export function AdminOrdersTab() {
                         Gratis: {item.freeToppings.join(", ")}
                       </p>
                     )}
+                    {item.removedIngredients && item.removedIngredients.length > 0 && (
+                      <p className="text-[11px] text-amber-300">
+                        {item.removedIngredients.join(", ")}
+                      </p>
+                    )}
                     {item.withFries && (
                       <p className="text-[11px] text-[#F2B93B]">+ Papas fritas</p>
                     )}
@@ -247,6 +254,11 @@ export function AdminOrdersTab() {
                           + {ex.quantity}x {ex.name}
                         </p>
                       ))}
+                    {item.note && (
+                      <p className="mt-0.5 text-[11px] italic text-[#F4F1EA]/85">
+                        Nota: {item.note}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

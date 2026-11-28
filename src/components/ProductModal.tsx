@@ -1,66 +1,90 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Gift, Minus, Plus, Sparkles, X } from "lucide-react";
+import { Check, Minus, Plus, X } from "lucide-react";
 import type { CartExtra, CartItem, FreeTopping, MenuItem } from "../types";
-import { formatEur } from "../utils/format";
+import { formatEur, getRemovableIngredients } from "../utils/format";
 import { CrispyImage } from "./CrispyImage";
 
-const MAX_FREE_TOPPINGS = 3;
+const MAX_FREE_TOPPINGS = 2;
 
 interface ProductModalProps {
   item: MenuItem | null;
   extrasCatalog: MenuItem[];
+  drinksCatalog: MenuItem[];
   freeToppings: FreeTopping[];
   friesPriceEur: number;
   storeOpen: boolean;
   onClose: () => void;
-  onAdd: (cartItem: CartItem) => void;
+  onAddItems: (cartItems: CartItem[]) => void;
 }
 
 export function ProductModal({
   item,
   extrasCatalog,
+  drinksCatalog,
   freeToppings,
   friesPriceEur,
   storeOpen,
   onClose,
-  onAdd,
+  onAddItems,
 }: ProductModalProps) {
   const [quantity, setQuantity] = useState(1);
   const [selectedToppings, setSelectedToppings] = useState<string[]>([]);
-  const [limitBump, setLimitBump] = useState(false);
+  const [removedIngredients, setRemovedIngredients] = useState<string[]>([]);
   const [withFries, setWithFries] = useState(false);
   const [extraQuantities, setExtraQuantities] = useState<Record<number, number>>({});
+  const [drinkQuantities, setDrinkQuantities] = useState<Record<number, number>>({});
+  const [note, setNote] = useState("");
+  const [limitBump, setLimitBump] = useState(false);
 
   useEffect(() => {
     setQuantity(1);
     setSelectedToppings([]);
-    setLimitBump(false);
+    setRemovedIngredients([]);
     setWithFries(false);
     setExtraQuantities({});
+    setDrinkQuantities({});
+    setNote("");
+    setLimitBump(false);
   }, [item?.id]);
+
+  const removableList = useMemo(() => {
+    if (!item || !item.supportsToppings) return [];
+    return getRemovableIngredients(item.description);
+  }, [item]);
 
   if (!item) return null;
 
   const toggleTopping = (name: string) => {
     setSelectedToppings((prev) => {
-      if (prev.includes(name)) {
-        return prev.filter((t) => t !== name);
-      }
+      if (prev.includes(name)) return prev.filter((t) => t !== name);
       if (prev.length >= MAX_FREE_TOPPINGS) {
         setLimitBump(true);
-        setTimeout(() => setLimitBump(false), 450);
+        setTimeout(() => setLimitBump(false), 400);
         return prev;
       }
       return [...prev, name];
     });
   };
 
+  const toggleRemoved = (label: string) => {
+    setRemovedIngredients((prev) =>
+      prev.includes(label) ? prev.filter((x) => x !== label) : [...prev, label]
+    );
+  };
+
   const adjustExtra = (extraId: number, delta: number) => {
-    setExtraQuantities((prev) => {
-      const next = Math.max(0, Math.min(6, (prev[extraId] ?? 0) + delta));
-      return { ...prev, [extraId]: next };
-    });
+    setExtraQuantities((prev) => ({
+      ...prev,
+      [extraId]: Math.max(0, Math.min(6, (prev[extraId] ?? 0) + delta)),
+    }));
+  };
+
+  const adjustDrink = (drinkId: number, delta: number) => {
+    setDrinkQuantities((prev) => ({
+      ...prev,
+      [drinkId]: Math.max(0, Math.min(10, (prev[drinkId] ?? 0) + delta)),
+    }));
   };
 
   const chosenExtras: CartExtra[] = extrasCatalog
@@ -72,34 +96,73 @@ export function ProductModal({
       quantity: extraQuantities[ex.id],
     }));
 
-  const extrasCount = chosenExtras.reduce((acc, ex) => acc + ex.quantity, 0);
-  const extrasUnit = chosenExtras.reduce((acc, ex) => acc + ex.priceEur * ex.quantity, 0);
-  const friesUnit = item.supportsFries && withFries ? friesPriceEur : 0;
-  const totalPrice = (item.priceEur + friesUnit + extrasUnit) * quantity;
+  const chosenDrinks = drinksCatalog
+    .filter((d) => (drinkQuantities[d.id] ?? 0) > 0)
+    .map((d) => ({ drink: d, qty: drinkQuantities[d.id] }));
 
-  const handleAdd = () => {
-    if (!item.available || !storeOpen) return;
-    const uid = `${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    onAdd({
-      uid,
-      menuItemId: item.id,
-      slug: item.slug,
-      name: item.name,
-      category: item.category,
-      imageUrl: item.imageUrl,
-      unitPriceEur: item.priceEur,
-      quantity,
-      freeToppings: item.supportsToppings
-        ? selectedToppings.slice(0, MAX_FREE_TOPPINGS)
-        : [],
-      withFries: item.supportsFries ? withFries : false,
-      friesPriceEur: item.supportsFries ? friesPriceEur : 0,
-      extras: chosenExtras,
-    });
-    onClose();
-  };
+  const extrasUnit = chosenExtras.reduce(
+    (acc, ex) => acc + ex.priceEur * ex.quantity,
+    0
+  );
+  const friesUnit = item.supportsFries && withFries ? friesPriceEur : 0;
+  const mainUnitTotal = item.priceEur + friesUnit + extrasUnit;
+  const drinksTotal = chosenDrinks.reduce(
+    (acc, d) => acc + d.drink.priceEur * d.qty,
+    0
+  );
+  const grandTotal = mainUnitTotal * quantity + drinksTotal;
 
   const toppingsFull = selectedToppings.length >= MAX_FREE_TOPPINGS;
+  const showDrinkUpsell =
+    (item.supportsToppings || item.category === "nuggets") &&
+    drinksCatalog.length > 0;
+
+  const handleConfirm = () => {
+    if (!item.available || !storeOpen) return;
+    const now = Date.now();
+    const batch: CartItem[] = [
+      {
+        uid: `${item.id}-${now}-${Math.random().toString(36).slice(2, 6)}`,
+        menuItemId: item.id,
+        slug: item.slug,
+        name: item.name,
+        category: item.category,
+        imageUrl: item.imageUrl,
+        unitPriceEur: item.priceEur,
+        quantity,
+        freeToppings: item.supportsToppings
+          ? selectedToppings.slice(0, MAX_FREE_TOPPINGS)
+          : [],
+        removedIngredients: item.supportsToppings ? removedIngredients : [],
+        note: note.trim(),
+        withFries: item.supportsFries ? withFries : false,
+        friesPriceEur: item.supportsFries ? friesPriceEur : 0,
+        extras: chosenExtras,
+      },
+    ];
+
+    for (const d of chosenDrinks) {
+      batch.push({
+        uid: `${d.drink.id}-${now}-${Math.random().toString(36).slice(2, 6)}`,
+        menuItemId: d.drink.id,
+        slug: d.drink.slug,
+        name: d.drink.name,
+        category: d.drink.category,
+        imageUrl: d.drink.imageUrl,
+        unitPriceEur: d.drink.priceEur,
+        quantity: d.qty,
+        freeToppings: [],
+        removedIngredients: [],
+        note: "",
+        withFries: false,
+        friesPriceEur: 0,
+        extras: [],
+      });
+    }
+
+    onAddItems(batch);
+    onClose();
+  };
 
   return (
     <AnimatePresence>
@@ -109,308 +172,310 @@ export function ProductModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-5"
       >
         <motion.div
-          key="product-sheet"
-          initial={{ y: 70, opacity: 0, scale: 0.97 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 60, opacity: 0, scale: 0.97 }}
-          transition={{ type: "spring", stiffness: 360, damping: 30 }}
+          key="product-dialog"
+          initial={{ y: 40, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 40, opacity: 0 }}
+          transition={{ duration: 0.22 }}
           onClick={(e) => e.stopPropagation()}
-          className="clay-glass-overlay relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] sm:rounded-[2rem]"
+          className="relative flex max-h-[92vh] w-full max-w-[980px] flex-col overflow-hidden rounded-t-[10px] bg-white text-[#1F1F1F] shadow-2xl sm:grid sm:max-h-[88vh] sm:grid-cols-12 sm:rounded-[8px]"
         >
-          {/* Botón cerrar */}
+          {/* Botón cerrar arriba derecha */}
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="clay-glass-soft absolute top-4 right-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[#F4F1EA] hover:bg-white/15"
+            className="absolute top-3.5 right-3.5 z-30 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F2F2F5] text-[#303030] transition-colors hover:bg-[#E4E4E9]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
 
-          {/* Contenido desplazable */}
-          <div className="no-scrollbar overflow-y-auto p-5 sm:p-6">
-            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="relative shrink-0">
-                <CrispyImage
-                  src={item.imageUrl}
-                  alt={item.name}
-                  width={480}
-                  className="aspect-square w-full rounded-3xl sm:w-40"
-                />
-                {/* Mascota animada dentro del modal */}
-                <img
-                  src="/images/brand/crispys-mascot-sm.png"
-                  alt="Mascota Crispys"
-                  className="animate-mascot-float pointer-events-none absolute -bottom-2 -left-2 z-10 h-14 w-14"
-                />
-              </div>
+          {/* Columna izquierda: Foto de estudio 1:1 en escritorio */}
+          <div className="bg-[#FAFAFA] p-4 sm:col-span-5 sm:flex sm:items-center sm:justify-center sm:border-r sm:border-[#E3E3E6] sm:p-6">
+            <CrispyImage
+              src={item.imageUrl}
+              alt={item.name}
+              width={560}
+              className="mx-auto aspect-square w-full max-w-[260px] rounded-[4px] border border-[#EAEAEF] sm:max-w-full"
+            />
+          </div>
 
-              <div className="pr-8 sm:pr-6">
+          {/* Columna derecha: Información + opciones + barra inferior */}
+          <div className="flex min-h-0 flex-1 flex-col sm:col-span-7">
+            <div className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
+              <div className="pr-8">
                 {item.badge && (
-                  <span className="clay-chip-active mb-2 inline-block rounded-full px-3 py-0.5 font-display text-xs font-bold">
+                  <span className="mb-1.5 inline-block rounded-[3px] border-l-2 border-[#E8A824] bg-[#F7F7F8] px-2 py-0.5 text-[11px] font-bold text-[#303030]">
                     {item.badge}
                   </span>
                 )}
-                <h2 className="font-display text-2xl font-bold text-[#F4F1EA]">
+                <h2 className="text-xl font-extrabold tracking-tight text-[#1F1F1F] sm:text-2xl">
                   {item.name}
                 </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#C9C3B8]">
-                  {item.description}
-                </p>
-                <p className="mt-2 font-display text-xl font-bold text-[#E8A824]">
+                <p className="tabular-nums mt-1 text-xl font-extrabold text-[#1F1F1F]">
                   {formatEur(item.priceEur)}
                 </p>
+                <p className="mt-2 text-sm leading-relaxed text-[#6B6B6B]">
+                  {item.description}
+                </p>
               </div>
-            </div>
 
-            {/* Toppings gratis (máximo 3) */}
-            {item.supportsToppings && (
-              <div className="mt-6">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Gift className="h-4 w-4 text-[#E8A824]" />
-                    <h3 className="font-display text-base font-bold text-[#F4F1EA]">
-                      Toppings ¡GRATIS!
-                    </h3>
-                  </div>
-
-                  <motion.div
-                    animate={limitBump ? { scale: [1, 1.12, 1] } : {}}
-                    transition={{ duration: 0.3 }}
-                    className={`rounded-full px-3 py-0.5 font-display text-xs font-bold ${
-                      toppingsFull
-                        ? "bg-[#E8A824]/25 text-[#F2B93B] border border-[#E8A824]/45"
-                        : "bg-[#1E9B56]/20 text-[#7AE5A6]"
-                    }`}
-                  >
-                    {selectedToppings.length} / {MAX_FREE_TOPPINGS} gratis
-                  </motion.div>
-                </div>
-
-                {/* Barra visual de 3 espacios */}
-                <div className="mb-3 grid grid-cols-3 gap-1.5">
-                  {[0, 1, 2].map((slot) => {
-                    const filled = slot < selectedToppings.length;
-                    return (
-                      <div
-                        key={slot}
-                        className="h-1.5 overflow-hidden rounded-full bg-white/10"
-                      >
-                        <motion.div
-                          initial={false}
-                          animate={{ scaleX: filled ? 1 : 0 }}
-                          transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                          style={{ transformOrigin: "left" }}
-                          className="h-full w-full rounded-full bg-[#E8A824]"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {freeToppings.map((top) => {
-                    const active = selectedToppings.includes(top.name);
-                    const blocked = !active && toppingsFull;
-                    return (
-                      <motion.button
-                        key={top.id}
-                        type="button"
-                        whileTap={blocked ? undefined : { scale: 0.97 }}
-                        onClick={() => toggleTopping(top.name)}
-                        aria-disabled={blocked}
-                        className={`flex items-center justify-between rounded-2xl px-3 py-2.5 text-left transition-all ${
-                          active
-                            ? "clay-chip-active cursor-pointer"
-                            : blocked
-                            ? "clay-chip cursor-not-allowed text-[#C9C3B8]/45 opacity-45"
-                            : "clay-chip cursor-pointer text-[#F4F1EA] hover:bg-white/10"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <CrispyImage
-                            src={top.image}
-                            alt={top.name}
-                            width={96}
-                            className="h-8 w-8 rounded-full"
-                          />
-                          <span className="text-sm font-semibold">{top.name}</span>
-                        </div>
-                        <span
-                          className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                            active ? "bg-[#141311] text-[#E8A824]" : "bg-white/10"
-                          }`}
-                        >
-                          {active && <Check className="h-3.5 w-3.5" />}
-                        </span>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                {/* Motion Graphic tras elegir toppings */}
-                <AnimatePresence>
-                  {selectedToppings.length > 0 && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                      className="mt-2.5 flex items-center gap-2.5 rounded-2xl border border-[#1E9B56]/35 bg-[#1E9B56]/14 px-3.5 py-2"
-                    >
-                      <motion.div
-                        animate={{ rotate: [0, 12, -10, 0], scale: [1, 1.15, 1] }}
-                        transition={{ duration: 1.5, repeat: Infinity }}
-                        className="text-[#7AE5A6]"
-                      >
-                        <Sparkles className="h-4 w-4" />
-                      </motion.div>
-                      <p className="text-xs font-semibold text-[#7AE5A6]">
-                        {toppingsFull
-                          ? "¡Listo! Ya elegiste tus 3 toppings gratis (toca uno para cambiarlo)"
-                          : `Llevas ${selectedToppings.length} de 3 gratis · puedes sumar ${
-                              MAX_FREE_TOPPINGS - selectedToppings.length
-                            } más sin costo`}
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
-            {/* Servicio adicional de papas fritas +2€ */}
-            {item.supportsFries && (
-              <div className="mt-5 space-y-2">
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setWithFries((prev) => !prev)}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-2xl p-3.5 text-left transition-all ${
-                    withFries
-                      ? "clay-chip-active"
-                      : "clay-glass-soft hover:border-[#E8A824]/40"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <CrispyImage
-                      src="/images/menu/DSC_0994.jpg"
-                      alt="Papas fritas"
-                      width={120}
-                      className="h-12 w-12 rounded-xl"
-                    />
+              {/* 1. Máximo 2 adicionales GRATIS */}
+              {item.supportsToppings && (
+                <div className="opt-box">
+                  <div className="flex items-center justify-between border-b border-[#E3E3E6] bg-[#FAFAFA] px-3.5 py-2.5">
                     <div>
-                      <p className="font-display text-sm font-bold">
-                        ¿Sumar servicio de papas fritas?
-                      </p>
-                      <p
-                        className={`text-xs ${
-                          withFries ? "text-[#141311]/80" : "text-[#C9C3B8]"
-                        }`}
-                      >
-                        Papas crujientes recién hechas (+{formatEur(friesPriceEur)})
+                      <h3 className="text-[13.5px] font-bold text-[#1F1F1F]">
+                        Adicionales ¡GRATIS!
+                      </h3>
+                      <p className="text-[11.5px] text-[#6B6B6B]">
+                        Elige máximo 2 opciones sin costo
                       </p>
                     </div>
-                  </div>
-                  <div
-                    className={`flex h-7 w-7 items-center justify-center rounded-full font-bold ${
-                      withFries
-                        ? "bg-[#141311] text-[#E8A824]"
-                        : "bg-white/10 text-[#F4F1EA]"
-                    }`}
-                  >
-                    {withFries ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                  </div>
-                </motion.button>
-
-                {/* Motion Graphic SVG de papas calientes con vapor al activarlo */}
-                <AnimatePresence>
-                  {withFries && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      className="flex items-center gap-3 rounded-2xl border border-[#E8A824]/35 bg-[#E8A824]/12 px-3.5 py-2"
+                    <motion.span
+                      animate={limitBump ? { scale: [1, 1.12, 1] } : {}}
+                      className={`tabular-nums rounded-[4px] px-2 py-0.5 text-xs font-bold ${
+                        toppingsFull
+                          ? "bg-[#E8A824] text-[#171717]"
+                          : "bg-[#EAEAEF] text-[#303030]"
+                      }`}
                     >
-                      <svg viewBox="0 0 36 36" className="h-8 w-8 shrink-0" fill="none" aria-hidden="true">
-                        {[12, 18, 24].map((x, idx) => (
-                          <motion.path
-                            key={x}
-                            d={`M${x} 13 C ${x - 2} 9, ${x + 2} 6, ${x} 3`}
-                            stroke="#F2B93B"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            animate={{ y: [2, -2, 2], opacity: [0.4, 1, 0.4] }}
-                            transition={{ duration: 1.4, delay: idx * 0.25, repeat: Infinity }}
-                          />
-                        ))}
-                        <path d="M10 16H26L24 31H12L10 16Z" fill="#E8A824" />
-                        <rect x="13" y="12" width="2.5" height="5" rx="1" fill="#F4F1EA" />
-                        <rect x="17" y="11" width="2.5" height="6" rx="1" fill="#F4F1EA" />
-                        <rect x="21" y="12" width="2.5" height="5" rx="1" fill="#F4F1EA" />
-                      </svg>
-                      <p className="text-xs font-semibold text-[#F2B93B]">
-                        ¡Perfecto! Van con cajita de papas crujientes recién hechas
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
-            {/* Adicionales opcionales */}
-            {(item.supportsToppings || item.category === "nuggets") &&
-              extrasCatalog.length > 0 && (
-                <div className="mt-5">
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <h3 className="font-display text-base font-bold text-[#F4F1EA]">
-                      ¿Quieres algún adicional?
-                    </h3>
-                    {extrasCount > 0 && (
-                      <motion.span
-                        key={extrasCount}
-                        initial={{ scale: 0.8 }}
-                        animate={{ scale: 1 }}
-                        className="clay-chip-active rounded-full px-2.5 py-0.5 font-display text-[11px] font-bold"
-                      >
-                        +{extrasCount} sumado{extrasCount > 1 ? "s" : ""}
-                      </motion.span>
-                    )}
+                      {selectedToppings.length} / {MAX_FREE_TOPPINGS}
+                    </motion.span>
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {extrasCatalog.map((ex) => {
-                      const q = extraQuantities[ex.id] ?? 0;
+
+                  <div className="divide-y divide-[#E3E3E6]">
+                    {freeToppings.map((top) => {
+                      const active = selectedToppings.includes(top.name);
+                      const blocked = !active && toppingsFull;
+                      return (
+                        <button
+                          key={top.id}
+                          type="button"
+                          onClick={() => toggleTopping(top.name)}
+                          aria-disabled={blocked}
+                          className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm transition-colors ${
+                            blocked
+                              ? "cursor-not-allowed opacity-45"
+                              : "cursor-pointer hover:bg-[#FAFAFA]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${
+                                active
+                                  ? "border-[#171717] bg-[#171717] text-[#E8A824]"
+                                  : "border-[#C4C4CA] bg-white"
+                              }`}
+                            >
+                              {active && <Check className="h-3 w-3 stroke-[3]" />}
+                            </span>
+                            <span className="font-medium text-[#222222]">{top.name}</span>
+                          </div>
+                          <span className="tabular-nums text-xs font-semibold text-[#1E9B56]">
+                            Gratis
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. Quitar vegetales / ingredientes */}
+              {removableList.length > 0 && (
+                <div className="opt-box">
+                  <div className="flex items-center justify-between border-b border-[#E3E3E6] bg-[#FAFAFA] px-3.5 py-2.5">
+                    <div>
+                      <h3 className="text-[13.5px] font-bold text-[#1F1F1F]">
+                        ¿Deseas quitar algún ingrediente?
+                      </h3>
+                      <p className="text-[11.5px] text-[#6B6B6B]">
+                        Marca lo que prefieras retirar de tu burger
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#6B6B6B]">
+                      Opcional
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 divide-y divide-[#E3E3E6] sm:grid-cols-2 sm:divide-y-0">
+                    {removableList.map((label) => {
+                      const checked = removedIngredients.includes(label);
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => toggleRemoved(label)}
+                          className="flex cursor-pointer items-center gap-2.5 border-b border-[#E3E3E6] px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-[#FAFAFA]"
+                        >
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${
+                              checked
+                                ? "border-[#171717] bg-[#171717] text-[#E8A824]"
+                                : "border-[#C4C4CA] bg-white"
+                            }`}
+                          >
+                            {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                          </span>
+                          <span
+                            className={`text-[13px] ${
+                              checked
+                                ? "font-semibold text-[#171717]"
+                                : "text-[#303030]"
+                            }`}
+                          >
+                            {label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Servicio de papas fritas +2€ */}
+              {item.supportsFries && (
+                <div className="opt-box">
+                  <button
+                    type="button"
+                    onClick={() => setWithFries((prev) => !prev)}
+                    className="flex w-full cursor-pointer items-center justify-between px-3.5 py-3 text-left transition-colors hover:bg-[#FAFAFA]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${
+                          withFries
+                            ? "border-[#171717] bg-[#171717] text-[#E8A824]"
+                            : "border-[#C4C4CA] bg-white"
+                        }`}
+                      >
+                        {withFries && <Check className="h-3 w-3 stroke-[3]" />}
+                      </span>
+                      <div>
+                        <p className="text-[13.5px] font-bold text-[#1F1F1F]">
+                          ¿Deseas adicionar papas fritas?
+                        </p>
+                        <p className="text-[11.5px] text-[#6B6B6B]">
+                          Servicio adicional de papas crujientes
+                        </p>
+                      </div>
+                    </div>
+                    <span className="tabular-nums text-xs font-bold text-[#1F1F1F]">
+                      +{formatEur(friesPriceEur)}
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              {/* 4. Adicionales extras */}
+              {(item.supportsToppings || item.category === "nuggets") &&
+                extrasCatalog.length > 0 && (
+                  <div className="opt-box">
+                    <div className="flex items-center justify-between border-b border-[#E3E3E6] bg-[#FAFAFA] px-3.5 py-2.5">
+                      <h3 className="text-[13.5px] font-bold text-[#1F1F1F]">
+                        Extras
+                      </h3>
+                      <span className="text-[11px] font-semibold text-[#6B6B6B]">
+                        Opcional
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#E3E3E6]">
+                      {extrasCatalog.map((ex) => {
+                        const q = extraQuantities[ex.id] ?? 0;
+                        return (
+                          <div
+                            key={ex.id}
+                            className="flex items-center justify-between px-3.5 py-2.5"
+                          >
+                            <div>
+                              <p className="text-[13.5px] font-medium text-[#222222]">
+                                {ex.name}
+                              </p>
+                              <p className="tabular-nums text-xs text-[#6B6B6B]">
+                                +{formatEur(ex.priceEur)}
+                              </p>
+                            </div>
+                            <div className="flex items-center rounded-[4px] border border-[#D4D4D8] bg-white">
+                              <button
+                                type="button"
+                                onClick={() => adjustExtra(ex.id, -1)}
+                                aria-label={`Quitar ${ex.name}`}
+                                className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="tabular-nums w-6 text-center text-xs font-bold text-[#171717]">
+                                {q}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => adjustExtra(ex.id, 1)}
+                                aria-label={`Sumar ${ex.name}`}
+                                className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              {/* 5. Bebidas ahí mismo al pedir hamburguesa/nuggets */}
+              {showDrinkUpsell && (
+                <div className="opt-box">
+                  <div className="flex items-center justify-between border-b border-[#E3E3E6] bg-[#FAFAFA] px-3.5 py-2.5">
+                    <div>
+                      <h3 className="text-[13.5px] font-bold text-[#1F1F1F]">
+                        ¿Deseas agregar alguna bebida con tu pedido?
+                      </h3>
+                      <p className="text-[11.5px] text-[#6B6B6B]">
+                        Súmala directo aquí para ahorrar tiempo
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[#6B6B6B]">
+                      Opcional
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#E3E3E6]">
+                    {drinksCatalog.map((drink) => {
+                      const q = drinkQuantities[drink.id] ?? 0;
                       return (
                         <div
-                          key={ex.id}
-                          className="clay-glass-soft flex items-center justify-between rounded-2xl px-3 py-2"
+                          key={drink.id}
+                          className="flex items-center justify-between px-3.5 py-2.5"
                         >
                           <div>
-                            <p className="text-sm font-semibold text-[#F4F1EA]">
-                              {ex.name}
+                            <p className="text-[13.5px] font-medium text-[#222222]">
+                              {drink.name}
                             </p>
-                            <p className="text-xs font-medium text-[#E8A824]">
-                              +{formatEur(ex.priceEur)}
+                            <p className="tabular-nums text-xs text-[#6B6B6B]">
+                              +{formatEur(drink.priceEur)}
                             </p>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center rounded-[4px] border border-[#D4D4D8] bg-white">
                             <button
                               type="button"
-                              onClick={() => adjustExtra(ex.id, -1)}
-                              aria-label={`Quitar ${ex.name}`}
-                              className="clay-chip flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#F4F1EA]"
+                              onClick={() => adjustDrink(drink.id, -1)}
+                              aria-label={`Quitar ${drink.name}`}
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <span className="w-4 text-center text-sm font-bold text-[#F4F1EA]">
+                            <span className="tabular-nums w-6 text-center text-xs font-bold text-[#171717]">
                               {q}
                             </span>
                             <button
                               type="button"
-                              onClick={() => adjustExtra(ex.id, 1)}
-                              aria-label={`Agregar ${ex.name}`}
-                              className="clay-chip-active flex h-7 w-7 cursor-pointer items-center justify-center rounded-full"
+                              onClick={() => adjustDrink(drink.id, 1)}
+                              aria-label={`Sumar ${drink.name}`}
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
                             >
                               <Plus className="h-3.5 w-3.5" />
                             </button>
@@ -421,41 +486,62 @@ export function ProductModal({
                   </div>
                 </div>
               )}
-          </div>
 
-          {/* Barra inferior fija dentro del modal */}
-          <div className="border-t border-white/10 bg-[#141417]/95 p-4 sm:px-6">
-            <div className="flex items-center gap-3">
-              <div className="clay-chip flex items-center gap-2 rounded-2xl px-2 py-1.5">
+              {/* 6. Campo de nota específico para este plato */}
+              <div>
+                <label
+                  htmlFor="product-note"
+                  className="mb-1.5 block text-[13px] font-bold text-[#1F1F1F]"
+                >
+                  Nota para tu pedido (opcional)
+                </label>
+                <textarea
+                  id="product-note"
+                  rows={2}
+                  maxLength={160}
+                  placeholder="Ej: Bien cocida, salsas aparte, sin sal..."
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="w-full rounded-[4px] border border-[#E3E3E6] bg-white px-3 py-2 text-sm text-[#1F1F1F] placeholder-[#9E9EA8] focus:border-[#E8A824] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Barra inferior fija dentro del modal */}
+            <div className="border-t border-[#E3E3E6] bg-white px-5 py-3.5 sm:px-6">
+              <div className="flex items-center gap-3">
+                <div className="flex h-[46px] items-center rounded-[4px] border border-[#D4D4D8] bg-white">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label="Disminuir cantidad"
+                    className="flex h-full w-10 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="tabular-nums w-8 text-center text-sm font-bold text-[#171717]">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                    aria-label="Aumentar cantidad"
+                    className="flex h-full w-10 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label="Disminuir cantidad"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#F4F1EA] hover:bg-white/10"
+                  disabled={!item.available || !storeOpen}
+                  onClick={handleConfirm}
+                  className="store-btn-dark tabular-nums flex h-[46px] flex-1 cursor-pointer items-center justify-center gap-2 px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <span className="w-6 text-center font-display text-base font-bold text-[#F4F1EA]">
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                  aria-label="Aumentar cantidad"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#E8A824] hover:bg-white/10"
-                >
-                  <Plus className="h-4 w-4" />
+                  <span>Agregar</span>
+                  <span className="text-[#E8A824]">{formatEur(grandTotal)}</span>
                 </button>
               </div>
-
-              <button
-                type="button"
-                disabled={!item.available || !storeOpen}
-                onClick={handleAdd}
-                className="clay-btn-gold flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl py-3.5 font-display text-base font-bold disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Agregar a mi pedido · {formatEur(totalPrice)}
-              </button>
             </div>
           </div>
         </motion.div>

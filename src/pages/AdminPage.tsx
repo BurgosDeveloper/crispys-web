@@ -36,7 +36,7 @@ export default function AdminPage() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[#121213] text-[#F4F1EA]">
         <div className="clay-glass-card rounded-3xl px-8 py-6 text-center">
           <img
             src="/images/brand/crispys-logo.png"
@@ -61,7 +61,7 @@ export default function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen px-4 py-5 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#121213] px-4 py-5 text-[#F4F1EA] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
         {/* Cabecera del dueño */}
         <header className="clay-glass-card flex flex-col justify-between gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:px-6">

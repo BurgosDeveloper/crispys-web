@@ -22,7 +22,9 @@ const OrderSchema = z.object({
       z.object({
         menuItemId: z.number().int().positive(),
         quantity: z.number().int().min(1).max(20),
-        freeToppings: z.array(z.string().max(40)).max(3).optional().default([]),
+        freeToppings: z.array(z.string().max(40)).max(2).optional().default([]),
+        removedIngredients: z.array(z.string().max(50)).max(12).optional().default([]),
+        note: z.string().max(160).optional().default(""),
         withFries: z.boolean().optional().default(false),
         extras: z
           .array(
@@ -123,6 +125,8 @@ export default async (req: Request, context: Context) => {
       quantity: number;
       unitPriceEur: number;
       freeToppings: string[];
+      removedIngredients: string[];
+      note: string;
       withFries: boolean;
       friesPriceEur: number;
       extras: Array<{ menuItemId: number; name: string; quantity: number; priceEur: number }>;
@@ -144,8 +148,16 @@ export default async (req: Request, context: Context) => {
       const validToppings = dbItem.supportsToppings
         ? Array.from(
             new Set(reqItem.freeToppings.filter((t) => ALLOWED_TOPPINGS.has(t)))
-          ).slice(0, 3)
+          ).slice(0, 2)
         : [];
+      const removedIngredients = Array.from(
+        new Set(
+          (reqItem.removedIngredients ?? [])
+            .map((r) => sanitizeText(r, 50))
+            .filter((r) => r.length > 0)
+        )
+      ).slice(0, 12);
+      const itemNote = sanitizeText(reqItem.note ?? "", 160);
       const withFries = Boolean(dbItem.supportsFries && reqItem.withFries);
       const friesUnitPrice = withFries ? friesPriceSetting : 0;
 
@@ -178,6 +190,8 @@ export default async (req: Request, context: Context) => {
         quantity: reqItem.quantity,
         unitPriceEur: unitPrice,
         freeToppings: validToppings,
+        removedIngredients,
+        note: itemNote,
         withFries,
         friesPriceEur: friesUnitPrice,
         extras: builtExtras,
@@ -205,11 +219,17 @@ export default async (req: Request, context: Context) => {
       if (line.freeToppings.length > 0) {
         linesText.push(`   ↳ Gratis: ${line.freeToppings.join(", ")}`);
       }
+      if (line.removedIngredients.length > 0) {
+        linesText.push(`   ↳ Sin: ${line.removedIngredients.join(", ")}`);
+      }
       if (line.withFries) {
         linesText.push(`   ↳ + Servicio de papas fritas (+${formatEur(line.friesPriceEur)})`);
       }
       for (const ex of line.extras) {
         linesText.push(`   ↳ + ${ex.quantity}x ${ex.name} (+${formatEur(ex.priceEur * ex.quantity)})`);
+      }
+      if (line.note) {
+        linesText.push(`   ↳ Nota: ${line.note}`);
       }
     }
 
@@ -238,7 +258,7 @@ export default async (req: Request, context: Context) => {
       await sql`
         INSERT INTO order_items (
           order_id, menu_item_id, item_name, category, quantity, unit_price_eur,
-          free_toppings, with_fries, fries_price_eur, extras_json, line_total_eur
+          free_toppings, removed_ingredients, note, with_fries, fries_price_eur, extras_json, line_total_eur
         ) VALUES (
           ${orderId},
           ${line.menuItemId},
@@ -247,6 +267,8 @@ export default async (req: Request, context: Context) => {
           ${line.quantity},
           ${line.unitPriceEur},
           ${line.freeToppings},
+          ${line.removedIngredients},
+          ${line.note},
           ${line.withFries},
           ${line.friesPriceEur},
           ${JSON.stringify(line.extras)}::jsonb,

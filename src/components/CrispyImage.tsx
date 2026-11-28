@@ -11,7 +11,6 @@ interface CrispyImageProps {
 
 export function getOptimizedImageUrl(src: string, width = 640): string {
   if (!src || src.startsWith("drink:")) return src;
-  // En producción en Netlify usamos Netlify Image CDN para servir WebP/AVIF liviano
   if (import.meta.env.PROD && src.startsWith("/")) {
     return `/.netlify/images?url=${encodeURIComponent(src)}&w=${width}&q=82`;
   }
@@ -34,8 +33,8 @@ export function CrispyImage({
   const finalSrc = getOptimizedImageUrl(src, width);
 
   return (
-    <div className={`relative overflow-hidden bg-[#1b1b20] ${className}`}>
-      {!loaded && <div className="absolute inset-0 bg-[#1e1e24]" />}
+    <div className={`relative overflow-hidden bg-[#FAFAFA] ${className}`}>
+      {!loaded && <div className="absolute inset-0 bg-[#F3F3F5]" />}
       <img
         src={finalSrc}
         alt={alt}

@@ -52,6 +52,8 @@ export interface CartItem {
   unitPriceEur: number;
   quantity: number;
   freeToppings: string[];
+  removedIngredients: string[];
+  note: string;
   withFries: boolean;
   friesPriceEur: number;
   extras: CartExtra[];

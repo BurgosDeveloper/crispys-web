@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Plus, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import type { MenuItem } from "../types";
 import { formatEur } from "../utils/format";
 import { CrispyImage } from "./CrispyImage";
@@ -10,6 +10,7 @@ interface MenuCardProps {
   storeOpen: boolean;
   onSelect: (item: MenuItem) => void;
   onQuickAdd: (item: MenuItem) => void;
+  onQuickDecrement: (item: MenuItem) => void;
 }
 
 export const MenuCard = memo(function MenuCard({
@@ -18,11 +19,13 @@ export const MenuCard = memo(function MenuCard({
   storeOpen,
   onSelect,
   onQuickAdd,
+  onQuickDecrement,
 }: MenuCardProps) {
   const needsCustomizing = item.supportsToppings || item.supportsFries;
   const disabled = !item.available || !storeOpen;
 
-  const handleMainAction = () => {
+  const handleActionClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (disabled) return;
     if (needsCustomizing) {
       onSelect(item);
@@ -33,96 +36,95 @@ export const MenuCard = memo(function MenuCard({
 
   return (
     <article
-      className={`clay-glass-card contain-card group relative flex flex-col overflow-hidden rounded-[1.75rem] p-3 transition-transform duration-200 hover:-translate-y-1 ${
+      onClick={() => onSelect(item)}
+      className={`store-card contain-card group flex min-h-[168px] cursor-pointer overflow-hidden ${
         !item.available ? "opacity-60" : ""
       }`}
     >
-      {/* Imagen real */}
-      <button
-        type="button"
-        onClick={() => onSelect(item)}
-        className="relative block w-full cursor-pointer overflow-hidden rounded-[1.35rem] text-left"
-      >
+      {/* Foto cuadrada/vertical a la izquierda */}
+      <div className="relative w-[136px] shrink-0 bg-[#FAFAFA] sm:w-[150px]">
         <CrispyImage
           src={item.imageUrl}
           alt={item.name}
-          width={560}
-          className="aspect-[4/3.6] w-full transition-transform duration-300 group-hover:scale-[1.03]"
+          width={360}
+          className="h-full w-full"
         />
-
-        {/* Insignias arriba izquierda */}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-          {item.badge && (
-            <span className="clay-chip-active inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display text-[11px] font-bold tracking-wide">
-              <Sparkles className="h-3 w-3" />
-              {item.badge}
-            </span>
-          )}
-          {!item.available && (
-            <span className="rounded-full border border-white/10 bg-[#121213]/92 px-2.5 py-1 text-[11px] font-semibold text-[#F4F1EA]">
-              Agotado hoy
-            </span>
-          )}
-        </div>
-
-        {/* Cantidad actual en pedido */}
-        {qtyInCart > 0 && (
-          <span className="clay-btn-whatsapp absolute top-2.5 right-2.5 flex h-7 min-w-7 items-center justify-center rounded-full px-2 font-display text-xs font-bold">
-            {qtyInCart} en tu pedido
+        {!item.available && (
+          <span className="absolute top-2 left-2 rounded-[4px] bg-[#171717]/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+            Agotado
           </span>
         )}
+      </div>
 
-        {/* Mascota animada en TODAS las tarjetas (esquina inferior izquierda) */}
-        <img
-          src="/images/brand/crispys-mascot-sm.png"
-          alt=""
-          aria-hidden="true"
-          style={{ animationDelay: `${(item.id % 5) * -0.75}s` }}
-          className="animate-mascot-float pointer-events-none absolute bottom-1.5 left-2 z-10 h-11 w-11"
-        />
-
-        {/* Precio en € flotando abajo derecha */}
-        <div className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-2xl border border-white/12 bg-[#121213]/92 px-3 py-1 font-display text-base font-bold text-[#E8A824]">
-          {formatEur(item.priceEur)}
-        </div>
-      </button>
-
-      {/* Textos claros */}
-      <div className="flex flex-1 flex-col justify-between px-1.5 pt-3 pb-1">
+      {/* Contenido limpio a la derecha */}
+      <div className="flex min-w-0 flex-1 flex-col justify-between p-3.5 sm:p-4">
         <div>
-          <h3 className="font-display text-lg font-bold tracking-tight text-[#F4F1EA]">
-            {item.name}
-          </h3>
-          <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#C9C3B8] sm:text-[13px]">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="line-clamp-1 text-[15px] font-bold tracking-tight text-[#222222]">
+              {item.name}
+            </h3>
+            {item.badge && (
+              <span className="shrink-0 rounded-[3px] border-l-2 border-[#E8A824] bg-[#F7F7F8] px-1.5 py-0.5 text-[10px] font-bold text-[#303030]">
+                {item.badge}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 line-clamp-2 text-[12.5px] leading-[1.45] text-[#6B6B6B]">
             {item.description}
           </p>
         </div>
 
-        <div className="mt-4">
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={handleMainAction}
-            className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl py-2.5 font-display text-sm font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
-              needsCustomizing ? "clay-btn-gold" : "clay-chip text-[#F4F1EA] hover:bg-white/12"
-            }`}
-          >
-            {!item.available ? (
-              "Agotado por ahora"
-            ) : !storeOpen ? (
-              "Tienda cerrada"
-            ) : needsCustomizing ? (
-              <>
-                <SlidersHorizontal className="h-4 w-4" />
-                Elegir y personalizar
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4 text-[#E8A824]" />
-                Agregar ({formatEur(item.priceEur)})
-              </>
-            )}
-          </button>
+        <div className="mt-3 flex items-end justify-between gap-2">
+          <span className="tabular-nums text-[15.5px] font-extrabold text-[#222222]">
+            {formatEur(item.priceEur)}
+          </span>
+
+          {/* Botón cuadrado + o stepper inline en productos simples */}
+          {!needsCustomizing && qtyInCart > 0 && !disabled ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-[33px] items-center rounded-[4px] border border-[#D4D4D8] bg-white"
+            >
+              <button
+                type="button"
+                aria-label={`Quitar ${item.name}`}
+                onClick={() => onQuickDecrement(item)}
+                className="flex h-full w-8 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+              <span className="tabular-nums px-2 text-xs font-bold text-[#171717]">
+                {qtyInCart}
+              </span>
+              <button
+                type="button"
+                aria-label={`Sumar ${item.name}`}
+                onClick={() => onQuickAdd(item)}
+                className="flex h-full w-8 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={handleActionClick}
+              aria-label={
+                needsCustomizing
+                  ? `Personalizar ${item.name}`
+                  : `Agregar ${item.name}`
+              }
+              className="relative flex h-[33px] w-[46px] cursor-pointer items-center justify-center rounded-[4px] border border-[#D4D4D8] bg-white text-[#222222] transition-colors hover:border-[#E8A824] hover:bg-[#E8A824]/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+              {qtyInCart > 0 && (
+                <span className="tabular-nums absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#171717] px-1 text-[10px] font-bold text-[#E8A824]">
+                  {qtyInCart}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </article>

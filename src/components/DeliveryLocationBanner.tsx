@@ -4,115 +4,81 @@ import { MapPin, Navigation, Send } from "lucide-react";
 export function DeliveryLocationBanner() {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.96 }}
-      transition={{ type: "spring", stiffness: 320, damping: 26 }}
-      className="relative overflow-hidden rounded-3xl border border-[#E8A824]/45 bg-gradient-to-br from-[#231f16] via-[#1a191c] to-[#151c19] p-4 shadow-[0_14px_30px_-10px_rgba(232,168,36,0.35)]"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.22 }}
+      className="relative overflow-hidden rounded-[6px] border border-[#E8A824]/60 bg-[#FFFDF7] p-3.5 text-[#1F1F1F]"
     >
-      {/* Brillo animado sutil de fondo */}
-      <motion.div
-        animate={{ x: ["-30%", "120%"] }}
-        transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[#E8A824]/10 to-transparent"
-      />
-
-      <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-        {/* Escena Motion Graphics SVG: ruta de mapa + pin GPS + ondas */}
-        <div className="relative flex h-24 w-full shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#121215]/90 sm:w-32">
+      <div className="flex items-start gap-3">
+        {/* Escena Motion Graphics SVG limpia */}
+        <div className="relative flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-[#E3E3E6] bg-[#171717]">
           <svg
-            viewBox="0 0 140 96"
+            viewBox="0 0 120 88"
             className="h-full w-full"
             fill="none"
             aria-hidden="true"
           >
-            {/* Cuadrícula de calles */}
             <path
-              d="M0 24H140 M0 48H140 M0 72H140 M35 0V96 M70 0V96 M105 0V96"
-              stroke="rgba(244,241,234,0.07)"
+              d="M0 22H120 M0 44H120 M0 66H120 M30 0V88 M60 0V88 M90 0V88"
+              stroke="rgba(255,255,255,0.08)"
               strokeWidth="1"
             />
-            {/* Ruta animada */}
             <motion.path
-              d="M18 72 C 42 72, 46 34, 70 40 C 90 45, 92 26, 108 32"
+              d="M16 66 C 36 66, 42 32, 62 38 C 78 42, 80 24, 92 30"
               stroke="#E8A824"
-              strokeWidth="3"
+              strokeWidth="2.8"
               strokeLinecap="round"
-              strokeDasharray="6 4"
-              initial={{ pathLength: 0, opacity: 0.4 }}
-              animate={{ pathLength: [0, 1, 1], opacity: [0.4, 1, 0.7] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+              strokeDasharray="5 4"
+              initial={{ pathLength: 0, opacity: 0.5 }}
+              animate={{ pathLength: [0, 1, 1], opacity: [0.5, 1, 0.7] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
             />
-            {/* Punto inicio (local) */}
-            <circle cx="18" cy="72" r="5" fill="#F4F1EA" />
-            <circle cx="18" cy="72" r="2.5" fill="#121213" />
-
-            {/* Ondas de radar en el destino */}
+            <circle cx="16" cy="66" r="4.5" fill="#FFFFFF" />
             <motion.circle
-              cx="108"
-              cy="32"
-              r="8"
+              cx="92"
+              cy="30"
+              r="7"
               stroke="#1E9B56"
               strokeWidth="2"
               initial={{ scale: 0.6, opacity: 0.9 }}
-              animate={{ scale: 2.3, opacity: 0 }}
+              animate={{ scale: 2.1, opacity: 0 }}
               transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
-              style={{ transformOrigin: "108px 32px" }}
+              style={{ transformOrigin: "92px 30px" }}
             />
-            <motion.circle
-              cx="108"
-              cy="32"
-              r="8"
-              stroke="#E8A824"
-              strokeWidth="1.5"
-              initial={{ scale: 0.6, opacity: 0.8 }}
-              animate={{ scale: 2.3, opacity: 0 }}
-              transition={{ duration: 1.8, delay: 0.6, repeat: Infinity, ease: "easeOut" }}
-              style={{ transformOrigin: "108px 32px" }}
-            />
-
-            {/* Pin GPS animado */}
             <motion.g
-              animate={{ y: [0, -5, 0] }}
+              animate={{ y: [0, -4, 0] }}
               transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
             >
               <path
-                d="M108 12C101.4 12 96 17.4 96 24C96 32.6 108 43 108 43C108 43 120 32.6 120 24C120 17.4 114.6 12 108 12Z"
+                d="M92 12C86.5 12 82 16.5 82 22C82 29.2 92 38 92 38C92 38 102 29.2 102 22C102 16.5 97.5 12 92 12Z"
                 fill="#E8A824"
-                stroke="#121213"
-                strokeWidth="2"
               />
-              <circle cx="108" cy="23.5" r="4" fill="#121213" />
+              <circle cx="92" cy="21.5" r="3.5" fill="#171717" />
             </motion.g>
           </svg>
         </div>
 
-        {/* Mensaje humano claro */}
-        <div className="flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E8A824]/20 px-2.5 py-0.5 font-display text-[11px] font-bold text-[#F2B93B]">
-              <Navigation className="h-3 w-3" />
-              IMPORTANTE PARA DELIVERY
-            </span>
-          </div>
-          <p className="mt-1.5 font-display text-sm font-bold text-[#F4F1EA] sm:text-base">
+        <div className="min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#E8A824]/20 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-[#8E5B00] uppercase">
+            <Navigation className="h-3 w-3" />
+            Importante para Delivery
+          </span>
+          <p className="mt-1 text-xs font-bold text-[#1F1F1F] sm:text-[13px]">
             Envía tu ubicación apenas abras WhatsApp
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#C9C3B8]">
-            Al mandar el mensaje de tu pedido, toca el ícono de{" "}
-            <strong className="text-[#F4F1EA]">ubicación</strong> en el mismo chat de
-            WhatsApp para calcular el delivery y llevártelo directo.
+          <p className="mt-0.5 text-[11.5px] leading-snug text-[#6B6B6B]">
+            Al mandar el pedido, toca el clip y mándanos tu ubicación actual para calcular el delivery.
           </p>
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[#F4F1EA]">
-              <Send className="h-3 w-3 text-[#25AF63]" />
-              1. Envías el pedido
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold text-[#303030]">
+            <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#E3E3E6] bg-white px-2 py-0.5">
+              <Send className="h-2.5 w-2.5 text-[#1E9B56]" />
+              1. Envías pedido
             </span>
-            <span className="text-[#E8A824]">➔</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E8A824]/20 px-2.5 py-1 text-[#F2B93B]">
-              <MapPin className="h-3 w-3" />
-              2. Compartes tu ubicación
+            <span>→</span>
+            <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#E8A824]/50 bg-[#E8A824]/15 px-2 py-0.5">
+              <MapPin className="h-2.5 w-2.5 text-[#9A6507]" />
+              2. Compartes ubicación
             </span>
           </div>
         </div>

@@ -74,6 +74,8 @@ async function runMigrations() {
       quantity INTEGER NOT NULL,
       unit_price_eur NUMERIC(10, 2) NOT NULL,
       free_toppings TEXT[] NOT NULL DEFAULT '{}',
+      removed_ingredients TEXT[] NOT NULL DEFAULT '{}',
+      note TEXT NOT NULL DEFAULT '',
       with_fries BOOLEAN NOT NULL DEFAULT FALSE,
       fries_price_eur NUMERIC(10, 2) NOT NULL DEFAULT 0,
       extras_json JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -124,6 +126,8 @@ async function runMigrations() {
     )
   `;
 
+  await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS removed_ingredients TEXT[] NOT NULL DEFAULT '{}'`;
+  await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''`;
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id)`;
