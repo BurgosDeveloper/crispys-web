@@ -35,7 +35,9 @@ export default async (req: Request) => {
           closed_message AS "closedMessage",
           whatsapp_number AS "whatsappNumber",
           fries_service_price::float AS "friesServicePrice",
-          announcement_text AS "announcementText"
+          announcement_text AS "announcementText",
+          rate_bs_eur::float AS "rateBsEur",
+          rate_cop_eur::float AS "rateCopEur"
         FROM store_settings
         WHERE id = 1
       `,
@@ -46,7 +48,9 @@ export default async (req: Request) => {
       closedMessage: "Volvemos pronto con las brasas listas.",
       whatsappNumber: "584247233577",
       friesServicePrice: 2,
-      announcementText: "Toppings gratis en todas tus hamburguesas · Delivery rápido",
+      announcementText: "2 adicionales gratis en todas tus hamburguesas",
+      rateBsEur: 60,
+      rateCopEur: 4500,
     };
 
     return jsonResponse({

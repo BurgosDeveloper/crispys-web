@@ -59,6 +59,8 @@ export function HomePage() {
     whatsappNumber: "584247233577",
     friesServicePrice: 2,
     announcementText: "2 adicionales gratis en todas tus hamburguesas",
+    rateBsEur: 60,
+    rateCopEur: 4500,
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -360,6 +362,8 @@ export function HomePage() {
         drinksCatalog={drinksCatalog}
         freeToppings={freeToppings}
         friesPriceEur={settings.friesServicePrice}
+        rateBsEur={settings.rateBsEur}
+        rateCopEur={settings.rateCopEur}
         storeOpen={settings.storeOpen}
         onClose={() => setSelectedItem(null)}
         onAddItems={handleAddItems}
@@ -370,6 +374,8 @@ export function HomePage() {
         items={cart}
         quickDrinks={drinksCatalog}
         storeOpen={settings.storeOpen}
+        rateBsEur={settings.rateBsEur}
+        rateCopEur={settings.rateCopEur}
         onClose={() => setCheckoutOpen(false)}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}

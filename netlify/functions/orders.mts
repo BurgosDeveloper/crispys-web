@@ -11,12 +11,27 @@ import {
 
 const ALLOWED_TOPPINGS = new Set(FREE_TOPPINGS.map((t) => t.name));
 
+const PAYMENT_LABELS: Record<string, string> = {
+  pago_movil: "Pago Móvil (Banco Banesco · 17.875.053 · 04247233577)",
+  binance: "Binance (CARLOS94SANCHEZ18@GMAIL.COM)",
+  bancolombia: "Bancolombia Ahorro (824-000134-80)",
+  zelle: "Zelle (INGENIEROSANCHEZ23@GMAIL.COM)",
+  efectivo: "Efectivo",
+};
+
 const OrderSchema = z.object({
   customerName: z.string().min(2).max(60),
   deliveryType: z.enum(["delivery", "pickup"]),
+  paymentMethod: z.enum([
+    "pago_movil",
+    "binance",
+    "bancolombia",
+    "zelle",
+    "efectivo",
+  ]),
   sessionId: z.string().max(64).optional(),
   deviceType: z.enum(["movil", "tablet", "computadora"]).optional(),
-  website: z.string().max(0).optional(), // campo invisible anti-bots
+  website: z.string().max(0).optional(),
   items: z
     .array(
       z.object({
@@ -43,7 +58,19 @@ const OrderSchema = z.object({
 });
 
 function formatEur(val: number): string {
-  return val.toFixed(2).replace(".", ",") + "€";
+  return `€ ${val.toFixed(2).replace(".", ",")}`;
+}
+
+function formatBs(val: number): string {
+  const [intPart, decPart] = val.toFixed(2).split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `Bs. ${grouped},${decPart}`;
+}
+
+function formatCop(val: number): string {
+  const intStr = Math.round(val).toString();
+  const grouped = intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `COP ${grouped}`;
 }
 
 export default async (req: Request, context: Context) => {
@@ -59,7 +86,10 @@ export default async (req: Request, context: Context) => {
     const allowed = await checkRateLimit(sql, `order:${ipHash}`, 12, 600);
     if (!allowed) {
       return jsonResponse(
-        { error: "Has enviado varios pedidos seguidos. Espera unos minutos e intenta de nuevo." },
+        {
+          error:
+            "Has enviado varios pedidos seguidos. Espera unos minutos e intenta de nuevo.",
+        },
         429
       );
     }
@@ -68,15 +98,19 @@ export default async (req: Request, context: Context) => {
     const parsed = OrderSchema.safeParse(rawBody);
     if (!parsed.success) {
       return jsonResponse(
-        { error: "Revisa tu nombre y los productos elegidos antes de enviar." },
+        { error: "Revisa tu nombre, método de pago y productos antes de enviar." },
         400
       );
     }
 
-    const { customerName, deliveryType, items, sessionId, deviceType } = parsed.data;
+    const { customerName, deliveryType, paymentMethod, items, sessionId, deviceType } =
+      parsed.data;
     const cleanName = sanitizeText(customerName, 60);
     if (cleanName.length < 2) {
-      return jsonResponse({ error: "Escribe tu nombre para saber a quién entregarle." }, 400);
+      return jsonResponse(
+        { error: "Escribe tu nombre para saber a quién entregarle." },
+        400
+      );
     }
 
     const settingsRows = await sql`
@@ -84,7 +118,9 @@ export default async (req: Request, context: Context) => {
         store_open AS "storeOpen",
         closed_message AS "closedMessage",
         whatsapp_number AS "whatsappNumber",
-        fries_service_price::float AS "friesServicePrice"
+        fries_service_price::float AS "friesServicePrice",
+        rate_bs_eur::float AS "rateBsEur",
+        rate_cop_eur::float AS "rateCopEur"
       FROM store_settings
       WHERE id = 1
     `;
@@ -97,7 +133,12 @@ export default async (req: Request, context: Context) => {
     }
 
     const friesPriceSetting = Number(settings?.friesServicePrice ?? 2);
-    const whatsappNumber = String(settings?.whatsappNumber ?? "584247233577").replace(/\D/g, "");
+    const rateBsEur = Number(settings?.rateBsEur ?? 60);
+    const rateCopEur = Number(settings?.rateCopEur ?? 4500);
+    const whatsappNumber = String(settings?.whatsappNumber ?? "584247233577").replace(
+      /\D/g,
+      ""
+    );
 
     const allMenuRows = await sql`
       SELECT
@@ -115,7 +156,9 @@ export default async (req: Request, context: Context) => {
       menuMap.set(Number(row.id), row);
     }
 
-    let orderTotal = 0;
+    let orderTotalEur = 0;
+    let orderTotalBs = 0;
+    let orderTotalCop = 0;
     let totalCount = 0;
 
     interface BuiltLine {
@@ -129,8 +172,15 @@ export default async (req: Request, context: Context) => {
       note: string;
       withFries: boolean;
       friesPriceEur: number;
-      extras: Array<{ menuItemId: number; name: string; quantity: number; priceEur: number }>;
+      extras: Array<{
+        menuItemId: number;
+        name: string;
+        quantity: number;
+        priceEur: number;
+      }>;
       lineTotalEur: number;
+      lineTotalBs: number;
+      lineTotalCop: number;
     }
 
     const builtLines: BuiltLine[] = [];
@@ -166,7 +216,10 @@ export default async (req: Request, context: Context) => {
       for (const ex of reqItem.extras) {
         const dbEx = menuMap.get(ex.menuItemId);
         if (!dbEx || dbEx.category !== "extras" || !dbEx.available) {
-          return jsonResponse({ error: "Uno de los adicionales elegidos no está disponible." }, 400);
+          return jsonResponse(
+            { error: "Uno de los adicionales elegidos no está disponible." },
+            400
+          );
         }
         const exPrice = Number(dbEx.priceEur);
         extrasUnitSum += exPrice * ex.quantity;
@@ -180,7 +233,12 @@ export default async (req: Request, context: Context) => {
 
       const singleUnitTotal = unitPrice + friesUnitPrice + extrasUnitSum;
       const lineTotal = Number((singleUnitTotal * reqItem.quantity).toFixed(2));
-      orderTotal = Number((orderTotal + lineTotal).toFixed(2));
+      const lineBs = Number((lineTotal * rateBsEur).toFixed(2));
+      const lineCop = Math.round(lineTotal * rateCopEur);
+
+      orderTotalEur = Number((orderTotalEur + lineTotal).toFixed(2));
+      orderTotalBs = Number((orderTotalBs + lineBs).toFixed(2));
+      orderTotalCop += lineCop;
       totalCount += reqItem.quantity;
 
       builtLines.push({
@@ -196,6 +254,8 @@ export default async (req: Request, context: Context) => {
         friesPriceEur: friesUnitPrice,
         extras: builtExtras,
         lineTotalEur: lineTotal,
+        lineTotalBs: lineBs,
+        lineTotalCop: lineCop,
       });
     }
 
@@ -210,23 +270,30 @@ export default async (req: Request, context: Context) => {
           ? "Delivery (Envío mi ubicación ahora mismo 📍)"
           : "Retiro en el local"
       }`,
+      `💳 *Método de pago:* ${PAYMENT_LABELS[paymentMethod]}`,
       "",
-      "*Tu pedido:*",
+      "*Detalle del pedido:*",
     ];
 
     for (const line of builtLines) {
-      linesText.push(`• ${line.quantity}x *${line.itemName}* — ${formatEur(line.lineTotalEur)}`);
+      linesText.push(
+        `• ${line.quantity}x *${line.itemName}* — ${formatEur(line.lineTotalEur)} | ${formatBs(line.lineTotalBs)} | ${formatCop(line.lineTotalCop)}`
+      );
       if (line.freeToppings.length > 0) {
         linesText.push(`   ↳ Gratis: ${line.freeToppings.join(", ")}`);
       }
       if (line.removedIngredients.length > 0) {
-        linesText.push(`   ↳ Sin: ${line.removedIngredients.join(", ")}`);
+        linesText.push(`   ↳ ${line.removedIngredients.join(", ")}`);
       }
       if (line.withFries) {
-        linesText.push(`   ↳ + Servicio de papas fritas (+${formatEur(line.friesPriceEur)})`);
+        linesText.push(
+          `   ↳ + Servicio de papas fritas (+${formatEur(line.friesPriceEur)})`
+        );
       }
       for (const ex of line.extras) {
-        linesText.push(`   ↳ + ${ex.quantity}x ${ex.name} (+${formatEur(ex.priceEur * ex.quantity)})`);
+        linesText.push(
+          `   ↳ + ${ex.quantity}x ${ex.name} (+${formatEur(ex.priceEur * ex.quantity)})`
+        );
       }
       if (line.note) {
         linesText.push(`   ↳ Nota: ${line.note}`);
@@ -234,20 +301,31 @@ export default async (req: Request, context: Context) => {
     }
 
     linesText.push("");
-    linesText.push(`💰 *Total del pedido: ${formatEur(orderTotal)}*`);
+    linesText.push("*TOTAL A PAGAR (3 MONEDAS):*");
+    linesText.push(`💶 *Euros:* ${formatEur(orderTotalEur)}`);
+    linesText.push(`🇻🇪 *Bolívares:* ${formatBs(orderTotalBs)}`);
+    linesText.push(`🇨🇴 *Pesos:* ${formatCop(orderTotalCop)}`);
+
+    if (paymentMethod !== "efectivo") {
+      linesText.push("📸 *Envío mi comprobante de pago por aquí mismo.*");
+    }
     if (deliveryType === "delivery") {
-      linesText.push("📍 *Ahora te comparto mi ubicación para calcular el delivery y me envías los datos de pago.*");
-    } else {
-      linesText.push("💳 *Quedo atento por aquí para los datos de pago y retirar.*");
+      linesText.push(
+        "📍 *Ahora te comparto mi ubicación para calcular el delivery.*"
+      );
     }
 
     const whatsappMessage = linesText.join("\n");
 
     const insertedOrder = await sql`
       INSERT INTO orders (
-        order_code, customer_name, delivery_type, status, total_eur, items_count, whatsapp_message, ip_hash
+        order_code, customer_name, delivery_type, payment_method, status,
+        total_eur, rate_bs_eur, rate_cop_eur, total_bs, total_cop,
+        items_count, whatsapp_message, ip_hash
       ) VALUES (
-        ${orderCode}, ${cleanName}, ${deliveryType}, 'enviado', ${orderTotal}, ${totalCount}, ${whatsappMessage}, ${ipHash}
+        ${orderCode}, ${cleanName}, ${deliveryType}, ${paymentMethod}, 'enviado',
+        ${orderTotalEur}, ${rateBsEur}, ${rateCopEur}, ${orderTotalBs}, ${orderTotalCop},
+        ${totalCount}, ${whatsappMessage}, ${ipHash}
       )
       RETURNING id, created_at AS "createdAt"
     `;
@@ -289,7 +367,10 @@ export default async (req: Request, context: Context) => {
     return jsonResponse(
       {
         orderCode,
-        totalEur: orderTotal,
+        paymentMethod,
+        totalEur: orderTotalEur,
+        totalBs: orderTotalBs,
+        totalCop: orderTotalCop,
         whatsappUrl,
         whatsappMessage,
       },

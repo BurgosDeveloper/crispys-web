@@ -17,6 +17,8 @@ const SettingsSchema = z.object({
     .optional(),
   friesServicePrice: z.number().min(0).max(20).optional(),
   announcementText: z.string().max(180).optional(),
+  rateBsEur: z.number().positive().max(100000).optional(),
+  rateCopEur: z.number().positive().max(1000000).optional(),
 });
 
 export default async (req: Request) => {
@@ -35,7 +37,9 @@ export default async (req: Request) => {
         closed_message AS "closedMessage",
         whatsapp_number AS "whatsappNumber",
         fries_service_price::float AS "friesServicePrice",
-        announcement_text AS "announcementText"
+        announcement_text AS "announcementText",
+        rate_bs_eur::float AS "rateBsEur",
+        rate_cop_eur::float AS "rateCopEur"
       FROM store_settings
       WHERE id = 1
     `;
@@ -65,6 +69,8 @@ export default async (req: Request) => {
         whatsapp_number = ${d.whatsappNumber ?? cur.whatsapp_number},
         fries_service_price = ${d.friesServicePrice ?? cur.fries_service_price},
         announcement_text = ${d.announcementText !== undefined ? sanitizeText(d.announcementText, 180) : cur.announcement_text},
+        rate_bs_eur = ${d.rateBsEur ?? cur.rate_bs_eur},
+        rate_cop_eur = ${d.rateCopEur ?? cur.rate_cop_eur},
         updated_at = NOW()
       WHERE id = 1
       RETURNING
@@ -72,7 +78,9 @@ export default async (req: Request) => {
         closed_message AS "closedMessage",
         whatsapp_number AS "whatsappNumber",
         fries_service_price::float AS "friesServicePrice",
-        announcement_text AS "announcementText"
+        announcement_text AS "announcementText",
+        rate_bs_eur::float AS "rateBsEur",
+        rate_cop_eur::float AS "rateCopEur"
     `;
 
     return jsonResponse({ settings: updated[0] });

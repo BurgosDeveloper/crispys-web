@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, Search } from "lucide-react";
-import { formatEurDecimals } from "../../utils/format";
+import { formatBs, formatCop, formatEurDecimals } from "../../utils/format";
+import { getPaymentMethodInfo } from "../../utils/payments";
+import type { PaymentMethod } from "../../types";
 
 interface OrderRow {
   id: number;
   orderCode: string;
   customerName: string;
   deliveryType: "delivery" | "pickup";
+  paymentMethod?: PaymentMethod;
   status: "enviado" | "en_preparacion" | "completado" | "cancelado";
   totalEur: number;
+  totalBs?: number;
+  totalCop?: number;
   itemsCount: number;
   createdAt: string;
   items: Array<{
@@ -79,13 +84,16 @@ export function AdminOrdersTab() {
   };
 
   const downloadCsv = () => {
-    const header = ["Codigo", "Cliente", "Entrega", "Estado", "Total EUR", "Fecha"];
+    const header = ["Codigo", "Cliente", "Entrega", "Pago", "Estado", "Total EUR", "Total Bs", "Total COP", "Fecha"];
     const rows = orders.map((o) => [
       o.orderCode,
       `"${o.customerName.replace(/"/g, '""')}"`,
       o.deliveryType === "delivery" ? "Delivery" : "Retiro en local",
+      getPaymentMethodInfo(o.paymentMethod ?? "efectivo").label,
       STATUS_LABELS[o.status].label,
       o.totalEur.toFixed(2),
+      (o.totalBs ?? 0).toFixed(2),
+      Math.round(o.totalCop ?? 0).toString(),
       new Date(o.createdAt).toLocaleString("es-VE"),
     ]);
     const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -192,6 +200,9 @@ export function AdminOrdersTab() {
                         ? "Delivery"
                         : "Retiro en local"}
                     </span>
+                    <span className="clay-chip rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#7AE5A6]">
+                      {getPaymentMethodInfo(order.paymentMethod ?? "efectivo").shortLabel}
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-[#C9C3B8]">
                     {new Date(order.createdAt).toLocaleString("es-VE")}
@@ -199,9 +210,16 @@ export function AdminOrdersTab() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-2 font-display text-lg font-bold text-[#E8A824]">
-                    {formatEurDecimals(order.totalEur)}
-                  </span>
+                  <div className="mr-2 text-right">
+                    <p className="font-display text-lg font-bold text-[#E8A824]">
+                      {formatEurDecimals(order.totalEur)}
+                    </p>
+                    {(order.totalBs || order.totalCop) ? (
+                      <p className="text-[11px] text-[#C9C3B8]">
+                        {formatBs(order.totalBs ?? 0)} · {formatCop(order.totalCop ?? 0)}
+                      </p>
+                    ) : null}
+                  </div>
                   {(
                     Object.keys(STATUS_LABELS) as Array<OrderRow["status"]>
                   ).map((st) => (

@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Minus, Plus, X } from "lucide-react";
 import type { CartExtra, CartItem, FreeTopping, MenuItem } from "../types";
-import { formatEur, getRemovableIngredients } from "../utils/format";
+import {
+  formatBs,
+  formatCop,
+  formatEur,
+  getRemovableIngredients,
+  toBs,
+  toCop,
+} from "../utils/format";
 import { CrispyImage } from "./CrispyImage";
 
 const MAX_FREE_TOPPINGS = 2;
@@ -13,6 +20,8 @@ interface ProductModalProps {
   drinksCatalog: MenuItem[];
   freeToppings: FreeTopping[];
   friesPriceEur: number;
+  rateBsEur: number;
+  rateCopEur: number;
   storeOpen: boolean;
   onClose: () => void;
   onAddItems: (cartItems: CartItem[]) => void;
@@ -24,6 +33,8 @@ export function ProductModal({
   drinksCatalog,
   freeToppings,
   friesPriceEur,
+  rateBsEur,
+  rateCopEur,
   storeOpen,
   onClose,
   onAddItems,
@@ -217,6 +228,10 @@ export function ProductModal({
                 </h2>
                 <p className="tabular-nums mt-1 text-xl font-extrabold text-[#1F1F1F]">
                   {formatEur(item.priceEur)}
+                </p>
+                <p className="tabular-nums text-xs font-medium text-[#6B6B6B]">
+                  {formatBs(toBs(item.priceEur, rateBsEur))} ·{" "}
+                  {formatCop(toCop(item.priceEur, rateCopEur))}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-[#6B6B6B]">
                   {item.description}

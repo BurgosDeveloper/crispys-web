@@ -128,6 +128,13 @@ async function runMigrations() {
 
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS removed_ingredients TEXT[] NOT NULL DEFAULT '{}'`;
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS rate_bs_eur NUMERIC(12, 2) NOT NULL DEFAULT 60.00`;
+  await sql`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS rate_cop_eur NUMERIC(12, 2) NOT NULL DEFAULT 4500.00`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(32) NOT NULL DEFAULT 'efectivo'`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS rate_bs_eur NUMERIC(12, 2) NOT NULL DEFAULT 60.00`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS rate_cop_eur NUMERIC(12, 2) NOT NULL DEFAULT 4500.00`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS total_bs NUMERIC(14, 2) NOT NULL DEFAULT 0`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS total_cop NUMERIC(14, 0) NOT NULL DEFAULT 0`;
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id)`;

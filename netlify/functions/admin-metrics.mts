@@ -45,6 +45,7 @@ export default async (req: Request) => {
       deviceRows,
       toppingRows,
       friesStatsRows,
+      paymentRows,
     ] = await Promise.all([
       sql`
         SELECT
@@ -145,6 +146,16 @@ export default async (req: Request) => {
         JOIN orders o ON o.id = oi.order_id
         WHERE o.created_at >= ${startIso}::timestamptz AND o.status <> 'cancelado'
       `,
+      sql`
+        SELECT
+          COALESCE(payment_method, 'efectivo') AS "metodo",
+          COUNT(*)::int AS "cantidad",
+          COALESCE(SUM(total_eur), 0)::float AS "ventas"
+        FROM orders
+        WHERE created_at >= ${startIso}::timestamptz AND status <> 'cancelado'
+        GROUP BY 1
+        ORDER BY 2 DESC
+      `,
     ]);
 
     const kpi = kpiRows[0] ?? {
@@ -210,6 +221,20 @@ export default async (req: Request) => {
         cantidad: Number(r.cantidad),
       })),
       toppingsFavoritos: toppingRows,
+      metodosPago: paymentRows.map((r) => ({
+        metodo:
+          r.metodo === "pago_movil"
+            ? "Pago Móvil"
+            : r.metodo === "binance"
+            ? "Binance"
+            : r.metodo === "bancolombia"
+            ? "Bancolombia"
+            : r.metodo === "zelle"
+            ? "Zelle"
+            : "Efectivo",
+        cantidad: Number(r.cantidad),
+        ventas: Number(r.ventas),
+      })),
     });
   } catch (err) {
     console.error("Error en métricas:", err);

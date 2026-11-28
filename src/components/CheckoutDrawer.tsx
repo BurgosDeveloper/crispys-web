@@ -16,11 +16,22 @@ import type {
   DeliveryType,
   MenuItem,
   OrderConfirmation,
+  PaymentMethod,
 } from "../types";
-import { formatEur, getCartItemLineTotal, getCartTotals } from "../utils/format";
+import {
+  formatBs,
+  formatCop,
+  formatEur,
+  getCartItemLineTotal,
+  getCartMultiTotals,
+  toBs,
+  toCop,
+} from "../utils/format";
+import { PAYMENT_METHODS, getPaymentMethodInfo } from "../utils/payments";
 import { getDeviceType, getSessionId } from "../utils/tracking";
 import { CrispyImage } from "./CrispyImage";
 import { DeliveryLocationBanner } from "./DeliveryLocationBanner";
+import { PaymentDetailsCard } from "./PaymentDetailsCard";
 import { PickupReadyBanner } from "./PickupReadyBanner";
 
 interface CheckoutDrawerProps {
@@ -28,6 +39,8 @@ interface CheckoutDrawerProps {
   items: CartItem[];
   quickDrinks: MenuItem[];
   storeOpen: boolean;
+  rateBsEur: number;
+  rateCopEur: number;
   onClose: () => void;
   onUpdateQty: (uid: string, delta: number) => void;
   onRemoveItem: (uid: string) => void;
@@ -41,6 +54,8 @@ export function CheckoutDrawer({
   items,
   quickDrinks,
   storeOpen,
+  rateBsEur,
+  rateCopEur,
   onClose,
   onUpdateQty,
   onRemoveItem,
@@ -50,13 +65,18 @@ export function CheckoutDrawer({
 }: CheckoutDrawerProps) {
   const [customerName, setCustomerName] = useState("");
   const [deliveryType, setDeliveryType] = useState<DeliveryType>("delivery");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pago_movil");
   const [honeypot, setHoneypot] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const { count, totalEur } = getCartTotals(items);
+  const { count, totalEur, totalBs, totalCop } = getCartMultiTotals(
+    items,
+    rateBsEur,
+    rateCopEur
+  );
 
   if (!open) return null;
 
@@ -92,6 +112,7 @@ export function CheckoutDrawer({
         body: JSON.stringify({
           customerName: cleanName,
           deliveryType,
+          paymentMethod,
           sessionId: getSessionId(),
           deviceType: getDeviceType(),
           website: honeypot,
@@ -137,6 +158,8 @@ export function CheckoutDrawer({
     }
   };
 
+  const selectedPayInfo = getPaymentMethodInfo(paymentMethod);
+
   return (
     <AnimatePresence>
       <motion.div
@@ -154,7 +177,7 @@ export function CheckoutDrawer({
           exit={{ x: "100%" }}
           transition={{ type: "spring", stiffness: 360, damping: 36 }}
           onClick={(e) => e.stopPropagation()}
-          className="flex h-full w-full max-w-[440px] flex-col bg-white text-[#1F1F1F] shadow-2xl"
+          className="flex h-full w-full max-w-[460px] flex-col bg-white text-[#1F1F1F] shadow-2xl"
         >
           {/* Cabecera limpia */}
           <div className="flex items-center justify-between border-b border-[#E3E3E6] px-5 py-4">
@@ -165,7 +188,7 @@ export function CheckoutDrawer({
               <p className="text-xs text-[#6B6B6B]">
                 {confirmation
                   ? `Código ${confirmation.orderCode}`
-                  : "Revisa y envía directo a WhatsApp"}
+                  : "Cuenta en 3 monedas y pago antes de ir a WhatsApp"}
               </p>
             </div>
             <button
@@ -189,19 +212,52 @@ export function CheckoutDrawer({
                   <p className="text-xl font-extrabold text-[#1F1F1F]">
                     ¡Gracias, {customerName.trim()}!
                   </p>
-                  <p className="mt-1 text-sm text-[#6B6B6B]">
-                    Total:{" "}
-                    <strong className="tabular-nums text-[#171717]">
-                      {formatEur(confirmation.totalEur)}
+                  <p className="mt-1 text-xs text-[#6B6B6B]">
+                    Método elegido:{" "}
+                    <strong className="text-[#171717]">
+                      {getPaymentMethodInfo(confirmation.paymentMethod).label}
                     </strong>
                   </p>
                 </div>
 
-                {deliveryType === "delivery" ? (
-                  <DeliveryLocationBanner />
-                ) : (
-                  <PickupReadyBanner />
-                )}
+                {/* Resumen final 3 monedas */}
+                <div className="grid grid-cols-3 gap-2 rounded-[6px] border border-[#E3E3E6] bg-[#FAFAFA] p-3 text-center">
+                  <div>
+                    <p className="text-[10px] font-bold text-[#6B6B6B] uppercase">Euros</p>
+                    <p className="tabular-nums mt-0.5 text-sm font-extrabold text-[#171717]">
+                      {formatEur(confirmation.totalEur)}
+                    </p>
+                  </div>
+                  <div className="border-x border-[#E3E3E6] px-1">
+                    <p className="text-[10px] font-bold text-[#6B6B6B] uppercase">Bolívares</p>
+                    <p className="tabular-nums mt-0.5 text-sm font-extrabold text-[#171717]">
+                      {formatBs(confirmation.totalBs)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold text-[#6B6B6B] uppercase">Pesos</p>
+                    <p className="tabular-nums mt-0.5 text-sm font-extrabold text-[#171717]">
+                      {formatCop(confirmation.totalCop)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-left">
+                  <PaymentDetailsCard
+                    method={confirmation.paymentMethod}
+                    totalEur={confirmation.totalEur}
+                    totalBs={confirmation.totalBs}
+                    totalCop={confirmation.totalCop}
+                  />
+                </div>
+
+                <div className="text-left">
+                  {deliveryType === "delivery" ? (
+                    <DeliveryLocationBanner />
+                  ) : (
+                    <PickupReadyBanner />
+                  )}
+                </div>
 
                 <a
                   href={confirmation.whatsappUrl}
@@ -246,7 +302,10 @@ export function CheckoutDrawer({
                   </div>
                 ) : (
                   <div>
-                    <div className="mb-2 flex justify-end">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#303030]">
+                        Detalle de tu cuenta
+                      </span>
                       <button
                         type="button"
                         onClick={onClearCart}
@@ -256,85 +315,125 @@ export function CheckoutDrawer({
                       </button>
                     </div>
                     <div className="divide-y divide-[#E3E3E6] rounded-[4px] border border-[#E3E3E6]">
-                      {items.map((item) => (
-                        <div key={item.uid} className="p-3">
-                          <div className="flex items-start justify-between gap-2.5">
-                            <div className="flex min-w-0 items-start gap-2.5">
-                              <CrispyImage
-                                src={item.imageUrl}
-                                alt={item.name}
-                                width={120}
-                                className="h-14 w-14 shrink-0 rounded-[4px] border border-[#EAEAEF]"
-                              />
-                              <div className="min-w-0">
-                                <p className="text-sm font-bold text-[#1F1F1F]">
-                                  {item.name}
+                      {items.map((item) => {
+                        const lineEur = getCartItemLineTotal(item);
+                        const lineBs = toBs(lineEur, rateBsEur);
+                        const lineCop = toCop(lineEur, rateCopEur);
+                        return (
+                          <div key={item.uid} className="p-3">
+                            <div className="flex items-start justify-between gap-2.5">
+                              <div className="flex min-w-0 items-start gap-2.5">
+                                <CrispyImage
+                                  src={item.imageUrl}
+                                  alt={item.name}
+                                  width={120}
+                                  className="h-14 w-14 shrink-0 rounded-[4px] border border-[#EAEAEF]"
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-sm font-bold text-[#1F1F1F]">
+                                    {item.name}
+                                  </p>
+                                  {item.freeToppings.length > 0 && (
+                                    <p className="mt-0.5 text-[11.5px] text-[#157740]">
+                                      Gratis: {item.freeToppings.join(", ")}
+                                    </p>
+                                  )}
+                                  {item.removedIngredients.length > 0 && (
+                                    <p className="text-[11.5px] text-[#B45309]">
+                                      {item.removedIngredients.join(", ")}
+                                    </p>
+                                  )}
+                                  {item.withFries && (
+                                    <p className="text-[11.5px] text-[#6B6B6B]">
+                                      + Servicio de papas (+{formatEur(item.friesPriceEur)})
+                                    </p>
+                                  )}
+                                  {item.extras.map((ex) => (
+                                    <p key={ex.menuItemId} className="text-[11.5px] text-[#6B6B6B]">
+                                      + {ex.quantity}x {ex.name}
+                                    </p>
+                                  ))}
+                                  {item.note && (
+                                    <p className="mt-0.5 text-[11.5px] italic text-[#4B4B52]">
+                                      Nota: {item.note}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => onRemoveItem(item.uid)}
+                                className="shrink-0 cursor-pointer text-[11px] font-semibold text-[#6B6B6B] hover:text-[#CF1818]"
+                              >
+                                Quitar
+                              </button>
+                            </div>
+
+                            <div className="mt-2.5 flex items-end justify-between gap-2">
+                              <div className="tabular-nums">
+                                <p className="text-xs font-extrabold text-[#1F1F1F]">
+                                  {formatEur(lineEur)}
                                 </p>
-                                {item.freeToppings.length > 0 && (
-                                  <p className="mt-0.5 text-[11.5px] text-[#157740]">
-                                    Gratis: {item.freeToppings.join(", ")}
-                                  </p>
-                                )}
-                                {item.removedIngredients.length > 0 && (
-                                  <p className="text-[11.5px] text-[#B45309]">
-                                    {item.removedIngredients.join(", ")}
-                                  </p>
-                                )}
-                                {item.withFries && (
-                                  <p className="text-[11.5px] text-[#6B6B6B]">
-                                    + Servicio de papas (+{formatEur(item.friesPriceEur)})
-                                  </p>
-                                )}
-                                {item.extras.map((ex) => (
-                                  <p key={ex.menuItemId} className="text-[11.5px] text-[#6B6B6B]">
-                                    + {ex.quantity}x {ex.name}
-                                  </p>
-                                ))}
-                                {item.note && (
-                                  <p className="mt-0.5 text-[11.5px] italic text-[#4B4B52]">
-                                    Nota: {item.note}
-                                  </p>
-                                )}
+                                <p className="text-[11px] font-medium text-[#6B6B6B]">
+                                  {formatBs(lineBs)} · {formatCop(lineCop)}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center rounded-[4px] border border-[#D4D4D8] bg-white">
+                                <button
+                                  type="button"
+                                  onClick={() => onUpdateQty(item.uid, -1)}
+                                  aria-label="Restar"
+                                  className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+                                >
+                                  <Minus className="h-3 w-3" />
+                                </button>
+                                <span className="tabular-nums w-6 text-center text-xs font-bold text-[#171717]">
+                                  {item.quantity}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => onUpdateQty(item.uid, 1)}
+                                  aria-label="Sumar"
+                                  className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
+                                >
+                                  <Plus className="h-3 w-3" />
+                                </button>
                               </div>
                             </div>
-
-                            <button
-                              type="button"
-                              onClick={() => onRemoveItem(item.uid)}
-                              className="shrink-0 cursor-pointer text-[11px] font-semibold text-[#6B6B6B] hover:text-[#CF1818]"
-                            >
-                              Quitar
-                            </button>
                           </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-                          <div className="mt-2.5 flex items-center justify-between">
-                            <span className="tabular-nums text-xs font-extrabold text-[#1F1F1F]">
-                              {formatEur(getCartItemLineTotal(item))}
-                            </span>
-                            <div className="flex items-center rounded-[4px] border border-[#D4D4D8] bg-white">
-                              <button
-                                type="button"
-                                onClick={() => onUpdateQty(item.uid, -1)}
-                                aria-label="Restar"
-                                className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
-                              >
-                                <Minus className="h-3 w-3" />
-                              </button>
-                              <span className="tabular-nums w-6 text-center text-xs font-bold text-[#171717]">
-                                {item.quantity}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => onUpdateQty(item.uid, 1)}
-                                aria-label="Sumar"
-                                className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#303030] hover:bg-[#F4F4F6]"
-                              >
-                                <Plus className="h-3 w-3" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
+                {/* Resumen de cuenta en las 3 monedas */}
+                {items.length > 0 && (
+                  <div className="rounded-[4px] border border-[#E3E3E6] bg-[#FAFAFA] p-3">
+                    <p className="mb-2 text-[11px] font-bold tracking-wide text-[#6B6B6B] uppercase">
+                      Total de tu cuenta en 3 monedas
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-[4px] border border-[#E3E3E6] bg-white py-2 px-1">
+                        <p className="text-[10px] font-bold text-[#6B6B6B]">Euros (€)</p>
+                        <p className="tabular-nums mt-0.5 text-xs font-extrabold text-[#171717] sm:text-sm">
+                          {formatEur(totalEur)}
+                        </p>
+                      </div>
+                      <div className="rounded-[4px] border border-[#E3E3E6] bg-white py-2 px-1">
+                        <p className="text-[10px] font-bold text-[#6B6B6B]">Bolívares</p>
+                        <p className="tabular-nums mt-0.5 text-xs font-extrabold text-[#171717] sm:text-sm">
+                          {formatBs(totalBs)}
+                        </p>
+                      </div>
+                      <div className="rounded-[4px] border border-[#E3E3E6] bg-white py-2 px-1">
+                        <p className="text-[10px] font-bold text-[#6B6B6B]">Pesos (COP)</p>
+                        <p className="tabular-nums mt-0.5 text-xs font-extrabold text-[#171717] sm:text-sm">
+                          {formatCop(totalCop)}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -364,7 +463,44 @@ export function CheckoutDrawer({
                   </div>
                 )}
 
-                {/* Único dato: Tu nombre */}
+                {/* Selector obligatorio de método de pago + tarjeta animada con datos */}
+                {items.length > 0 && (
+                  <div className="space-y-3">
+                    <div>
+                      <p className="mb-1.5 text-xs font-bold text-[#1F1F1F]">
+                        ¿Cómo vas a pagar?
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {PAYMENT_METHODS.map((pm) => {
+                          const active = paymentMethod === pm.key;
+                          return (
+                            <button
+                              key={pm.key}
+                              type="button"
+                              onClick={() => setPaymentMethod(pm.key)}
+                              className={`cursor-pointer rounded-[4px] border px-2.5 py-2 text-xs font-bold transition-colors ${
+                                active
+                                  ? "border-[#171717] bg-[#171717] text-[#E8A824]"
+                                  : "border-[#D4D4D8] bg-white text-[#303030] hover:border-[#171717]/40"
+                              }`}
+                            >
+                              {pm.shortLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <PaymentDetailsCard
+                      method={paymentMethod}
+                      totalEur={totalEur}
+                      totalBs={totalBs}
+                      totalCop={totalCop}
+                    />
+                  </div>
+                )}
+
+                {/* Único dato personal: Tu nombre */}
                 <div>
                   <label
                     htmlFor="customer-name"
@@ -428,10 +564,6 @@ export function CheckoutDrawer({
                   )}
                 </AnimatePresence>
 
-                <div className="rounded-[4px] border border-[#E3E3E6] bg-[#FAFAFA] px-3 py-2.5 text-[11.5px] text-[#6B6B6B]">
-                  Los métodos de pago y el costo del delivery te los enviamos por WhatsApp tras recibir tu pedido.
-                </div>
-
                 {errorMsg && (
                   <p className="rounded-[4px] border border-[#CF1818]/30 bg-[#CF1818]/8 px-3 py-2 text-xs font-semibold text-[#CF1818]">
                     {errorMsg}
@@ -444,10 +576,12 @@ export function CheckoutDrawer({
           {/* Footer sticky del carrito */}
           {!confirmation && items.length > 0 && (
             <div className="border-t border-[#E3E3E6] bg-white p-4">
-              <div className="mb-3 flex items-center justify-between text-sm">
-                <span className="font-semibold text-[#6B6B6B]">Subtotal</span>
-                <span className="tabular-nums text-base font-extrabold text-[#1F1F1F]">
-                  {formatEur(totalEur)}
+              <div className="mb-2.5 flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#6B6B6B]">
+                  Pago: <strong className="text-[#1F1F1F]">{selectedPayInfo.label}</strong>
+                </span>
+                <span className="tabular-nums font-extrabold text-[#1F1F1F]">
+                  {formatEur(totalEur)} · {formatBs(totalBs)}
                 </span>
               </div>
               <button

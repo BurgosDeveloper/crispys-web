@@ -8,6 +8,26 @@ export function formatEurDecimals(amount: number): string {
   return `€ ${amount.toFixed(2).replace(".", ",")}`;
 }
 
+export function toBs(eur: number, rateBsEur: number): number {
+  return Number((eur * rateBsEur).toFixed(2));
+}
+
+export function toCop(eur: number, rateCopEur: number): number {
+  return Math.round(eur * rateCopEur);
+}
+
+export function formatBs(bs: number): string {
+  const [intPart, decPart] = bs.toFixed(2).split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `Bs. ${grouped},${decPart}`;
+}
+
+export function formatCop(cop: number): string {
+  const intStr = Math.round(cop).toString();
+  const grouped = intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `COP ${grouped}`;
+}
+
 export function getCartItemUnitTotal(item: CartItem): number {
   const extrasSum = item.extras.reduce((acc, ex) => acc + ex.priceEur * ex.quantity, 0);
   const fries = item.withFries ? item.friesPriceEur : 0;
@@ -26,6 +46,27 @@ export function getCartTotals(items: CartItem[]): { count: number; totalEur: num
     totalEur += getCartItemLineTotal(item);
   }
   return { count, totalEur: Number(totalEur.toFixed(2)) };
+}
+
+export function getCartMultiTotals(
+  items: CartItem[],
+  rateBsEur: number,
+  rateCopEur: number
+): { count: number; totalEur: number; totalBs: number; totalCop: number } {
+  let count = 0;
+  let totalEur = 0;
+  let totalBs = 0;
+  let totalCop = 0;
+
+  for (const item of items) {
+    const lineEur = getCartItemLineTotal(item);
+    count += item.quantity;
+    totalEur = Number((totalEur + lineEur).toFixed(2));
+    totalBs = Number((totalBs + toBs(lineEur, rateBsEur)).toFixed(2));
+    totalCop += toCop(lineEur, rateCopEur);
+  }
+
+  return { count, totalEur, totalBs, totalCop };
 }
 
 const REMOVABLE_CATALOG: Array<{ match: string; label: string }> = [

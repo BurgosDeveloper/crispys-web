@@ -32,8 +32,11 @@ export default async (req: Request, context: Context) => {
         o.order_code AS "orderCode",
         o.customer_name AS "customerName",
         o.delivery_type AS "deliveryType",
+        o.payment_method AS "paymentMethod",
         o.status,
         o.total_eur::float AS "totalEur",
+        o.total_bs::float AS "totalBs",
+        o.total_cop::float AS "totalCop",
         o.items_count AS "itemsCount",
         o.created_at AS "createdAt"
       FROM orders o

@@ -44,6 +44,7 @@ interface MetricsData {
   masVistos: Array<{ nombre: string; vistas: number }>;
   dispositivos: Array<{ dispositivo: string; cantidad: number }>;
   toppingsFavoritos: Array<{ nombre: string; veces: number }>;
+  metodosPago?: Array<{ metodo: string; cantidad: number; ventas: number }>;
 }
 
 const RANGES = [
@@ -467,6 +468,36 @@ export function AdminMetricsTab() {
                 </ul>
               )}
             </div>
+          </div>
+
+          {/* Métodos de pago más usados */}
+          <div className="clay-glass-card rounded-3xl p-5">
+            <h3 className="font-display text-sm font-bold text-[#F4F1EA]">
+              Métodos de pago elegidos
+            </h3>
+            <p className="mb-3 text-xs text-[#C9C3B8]">
+              Cómo prefieren pagar tus clientes al enviar el pedido
+            </p>
+            {!data.metodosPago || data.metodosPago.length === 0 ? (
+              <p className="text-xs text-[#C9C3B8]">Aún no hay pedidos en este período.</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {data.metodosPago.map((mp) => (
+                  <div
+                    key={mp.metodo}
+                    className="clay-glass-soft rounded-2xl p-3"
+                  >
+                    <p className="text-xs font-semibold text-[#C9C3B8]">{mp.metodo}</p>
+                    <p className="mt-1 font-display text-xl font-bold text-[#E8A824]">
+                      {mp.cantidad}
+                    </p>
+                    <p className="text-[11px] text-[#7AE5A6]">
+                      {formatEurDecimals(mp.ventas)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

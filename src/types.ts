@@ -27,6 +27,8 @@ export interface StoreSettings {
   whatsappNumber: string;
   friesServicePrice: number;
   announcementText: string;
+  rateBsEur: number;
+  rateCopEur: number;
 }
 
 export interface FreeTopping {
@@ -61,9 +63,19 @@ export interface CartItem {
 
 export type DeliveryType = "delivery" | "pickup";
 
+export type PaymentMethod =
+  | "pago_movil"
+  | "binance"
+  | "bancolombia"
+  | "zelle"
+  | "efectivo";
+
 export interface OrderConfirmation {
   orderCode: string;
+  paymentMethod: PaymentMethod;
   totalEur: number;
+  totalBs: number;
+  totalCop: number;
   whatsappUrl: string;
   whatsappMessage: string;
 }
