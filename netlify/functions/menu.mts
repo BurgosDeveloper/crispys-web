@@ -11,7 +11,7 @@ export default async (req: Request) => {
     await ensureSchema();
     const sql = getSql();
 
-    const [items, settingsRows] = await Promise.all([
+    const [items, settingsRows, sodaFlavors] = await Promise.all([
       sql`
         SELECT
           id,
@@ -24,6 +24,7 @@ export default async (req: Request) => {
           badge,
           supports_toppings AS "supportsToppings",
           supports_fries AS "supportsFries",
+          requires_flavor AS "requiresFlavor",
           available,
           sort_order AS "sortOrder"
         FROM menu_items
@@ -41,6 +42,16 @@ export default async (req: Request) => {
         FROM store_settings
         WHERE id = 1
       `,
+      sql`
+        SELECT
+          id,
+          name,
+          available,
+          sort_order AS "sortOrder"
+        FROM soda_flavors
+        WHERE available = TRUE
+        ORDER BY sort_order ASC, id ASC
+      `,
     ]);
 
     const settings = settingsRows[0] ?? {
@@ -57,6 +68,7 @@ export default async (req: Request) => {
       items,
       settings,
       freeToppings: FREE_TOPPINGS,
+      sodaFlavors,
     });
   } catch (err) {
     console.error("Error cargando menú:", err);

@@ -21,7 +21,8 @@ export const MenuCard = memo(function MenuCard({
   onQuickAdd,
   onQuickDecrement,
 }: MenuCardProps) {
-  const needsCustomizing = item.supportsToppings || item.supportsFries;
+  const needsCustomizing =
+    item.supportsToppings || item.supportsFries || Boolean(item.requiresFlavor);
   const disabled = !item.available || !storeOpen;
 
   const handleActionClick = (e: React.MouseEvent) => {

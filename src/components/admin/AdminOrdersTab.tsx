@@ -22,6 +22,7 @@ interface OrderRow {
     freeToppings: string[];
     removedIngredients?: string[];
     note?: string;
+    flavor?: string;
     withFries: boolean;
     extras: Array<{ name: string; quantity: number }>;
     lineTotalEur: number;
@@ -248,6 +249,7 @@ export function AdminOrdersTab() {
                     <div className="flex justify-between font-semibold text-[#F4F1EA]">
                       <span>
                         {item.quantity}x {item.itemName}
+                        {item.flavor ? ` (${item.flavor})` : ""}
                       </span>
                       <span className="text-[#E8A824]">
                         {formatEurDecimals(item.lineTotalEur)}

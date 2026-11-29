@@ -12,9 +12,12 @@ export function DrinkArt({ kind, className = "" }: DrinkArtProps) {
     water: { label: "Agua" },
     slush: { label: "Granizado" },
     can: { label: "Lata" },
+    "burger-new": { label: "Foto pronto" },
+    "extra-bacon": { label: "Tocineta" },
+    "extra-protein": { label: "Proteína" },
   };
 
-  const label = info[kind]?.label ?? "Bebida";
+  const label = info[kind]?.label ?? "Crispys";
 
   return (
     <div
@@ -26,7 +29,77 @@ export function DrinkArt({ kind, className = "" }: DrinkArtProps) {
         fill="none"
         aria-hidden="true"
       >
-        {kind === "can" ? (
+        {kind === "burger-new" ? (
+          <>
+            <path
+              d="M18 35C18 23 28 18 40 18C52 18 62 23 62 35H18Z"
+              fill="#E8A824"
+              fillOpacity="0.22"
+              stroke="#2E2E2E"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M15 41H65"
+              stroke="#1E9B56"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <rect
+              x="16"
+              y="46"
+              width="48"
+              height="8"
+              rx="3"
+              fill="#2E2E2E"
+            />
+            <path
+              d="M18 58H62C62 63 58 66 53 66H27C22 66 18 63 18 58Z"
+              fill="#FFFFFF"
+              stroke="#2E2E2E"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+          </>
+        ) : kind === "extra-bacon" ? (
+          <>
+            <path
+              d="M16 30C22 25 28 35 34 30C40 25 46 35 52 30C58 25 62 31 64 30"
+              stroke="#2E2E2E"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M16 42C22 37 28 47 34 42C40 37 46 47 52 42C58 37 62 43 64 42"
+              stroke="#E8A824"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M16 54C22 49 28 59 34 54C40 49 46 59 52 54C58 49 62 55 64 54"
+              stroke="#2E2E2E"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+            />
+          </>
+        ) : kind === "extra-protein" ? (
+          <>
+            <rect
+              x="16"
+              y="26"
+              width="48"
+              height="28"
+              rx="10"
+              fill="#E8A824"
+              fillOpacity="0.22"
+              stroke="#2E2E2E"
+              strokeWidth="2.2"
+            />
+            <path d="M26 36L34 44" stroke="#2E2E2E" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M38 36L46 44" stroke="#2E2E2E" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M50 36L56 42" stroke="#2E2E2E" strokeWidth="2.2" strokeLinecap="round" />
+          </>
+        ) : kind === "can" ? (
           <>
             <rect
               x="24"

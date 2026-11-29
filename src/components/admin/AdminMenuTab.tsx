@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, Plus, Save } from "lucide-react";
-import type { MenuItem } from "../../types";
+import { Check, Plus, Save, Trash2 } from "lucide-react";
+import type { MenuItem, SodaFlavor } from "../../types";
 import { formatEurDecimals } from "../../utils/format";
 import { CrispyImage } from "../CrispyImage";
 
@@ -15,26 +15,25 @@ const CATEGORY_LABELS: Record<MenuItem["category"], string> = {
 const AVAILABLE_PHOTOS = [
   "/images/menu/DSC_0956.jpg",
   "/images/menu/DSC_0969.jpg",
-  "/images/menu/DSC_0972.jpg",
-  "/images/menu/DSC_0975.jpg",
   "/images/menu/DSC_0982.jpg",
   "/images/menu/DSC_0987.jpg",
   "/images/menu/DSC_0989.jpg",
   "/images/menu/DSC_0994.jpg",
-  "/images/menu/DSC_0996.jpg",
   "/images/menu/DSC_0998.jpg",
+  "/images/menu/DSC_1013.jpg",
   "/images/menu/DSC_1035.jpg",
   "/images/menu/DSC_1040.jpg",
   "/images/menu/DSC_1068.jpg",
-  "/images/menu/DSC_1061.jpg",
-  "/images/menu/DSC_1072.jpg",
-  "/images/menu/DSC_1077.jpg",
+  "item:burger-new",
   "drink:bottle-350",
   "drink:can",
 ];
 
 export function AdminMenuTab() {
   const [items, setItems] = useState<MenuItem[]>([]);
+  const [flavors, setFlavors] = useState<SodaFlavor[]>([]);
+  const [newFlavorName, setNewFlavorName] = useState("");
+  const [flavorError, setFlavorError] = useState("");
   const [loading, setLoading] = useState(true);
   const [savedId, setSavedId] = useState<number | null>(null);
   const [showNew, setShowNew] = useState(false);
@@ -48,14 +47,56 @@ export function AdminMenuTab() {
     badge: "",
     supportsToppings: true,
     supportsFries: true,
+    requiresFlavor: false,
   });
 
   useEffect(() => {
-    fetch("/api/admin/menu")
-      .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((d) => setItems(d.items ?? []))
+    Promise.all([
+      fetch("/api/admin/menu").then((r) => (r.ok ? r.json() : { items: [] })),
+      fetch("/api/admin/flavors").then((r) => (r.ok ? r.json() : { flavors: [] })),
+    ])
+      .then(([menuData, flavorData]) => {
+        setItems(menuData.items ?? []);
+        setFlavors(flavorData.flavors ?? []);
+      })
       .finally(() => setLoading(false));
   }, []);
+
+  const toggleFlavorAvailable = async (flavor: SodaFlavor) => {
+    const next = !flavor.available;
+    setFlavors((prev) =>
+      prev.map((f) => (f.id === flavor.id ? { ...f, available: next } : f))
+    );
+    await fetch(`/api/admin/flavors/${flavor.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ available: next }),
+    });
+  };
+
+  const addFlavor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFlavorError("");
+    const clean = newFlavorName.trim();
+    if (clean.length < 2) return;
+    const res = await fetch("/api/admin/flavors", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: clean, available: true }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setFlavorError(data.error || "No pudimos agregar ese sabor.");
+      return;
+    }
+    setFlavors((prev) => [...prev, data.flavor]);
+    setNewFlavorName("");
+  };
+
+  const removeFlavor = async (flavorId: number) => {
+    setFlavors((prev) => prev.filter((f) => f.id !== flavorId));
+    await fetch(`/api/admin/flavors/${flavorId}`, { method: "DELETE" });
+  };
 
   const updateLocal = (id: number, patch: Partial<MenuItem>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -113,6 +154,7 @@ export function AdminMenuTab() {
         badge: "",
         supportsToppings: true,
         supportsFries: true,
+        requiresFlavor: false,
       });
     }
   };
@@ -213,6 +255,16 @@ export function AdminMenuTab() {
               />
               Ofrece servicio de papas (+2€)
             </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={newItem.requiresFlavor}
+                onChange={(e) =>
+                  setNewItem({ ...newItem, requiresFlavor: e.target.checked })
+                }
+              />
+              El cliente elige sabor de refresco
+            </label>
           </div>
           <div className="flex justify-end gap-2">
             <button
@@ -231,6 +283,71 @@ export function AdminMenuTab() {
           </div>
         </form>
       )}
+
+      {/* Control de sabores de refrescos */}
+      <div className="clay-glass-card space-y-3 rounded-3xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-base font-bold text-[#F4F1EA]">
+              Sabores de refresco
+            </h3>
+            <p className="text-xs text-[#C9C3B8]">
+              Toca cualquier sabor para activarlo o pausarlo al instante si se agotó
+            </p>
+          </div>
+          <form onSubmit={addFlavor} className="flex items-center gap-2">
+            <input
+              type="text"
+              maxLength={60}
+              placeholder="Nuevo sabor (ej: Chinotto)"
+              value={newFlavorName}
+              onChange={(e) => setNewFlavorName(e.target.value)}
+              className="clay-glass-soft rounded-xl px-3 py-2 text-xs text-[#F4F1EA] placeholder-[#C9C3B8]/60 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="clay-btn-gold inline-flex cursor-pointer items-center gap-1 rounded-xl px-3 py-2 font-display text-xs font-bold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Agregar
+            </button>
+          </form>
+        </div>
+
+        {flavorError && (
+          <p className="text-xs font-semibold text-red-300">{flavorError}</p>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {flavors.map((fl) => (
+            <div
+              key={fl.id}
+              className="clay-glass-soft flex items-center gap-2 rounded-2xl px-3 py-2"
+            >
+              <span className="text-xs font-bold text-[#F4F1EA]">{fl.name}</span>
+              <button
+                type="button"
+                onClick={() => toggleFlavorAvailable(fl)}
+                className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  fl.available
+                    ? "bg-[#1E9B56]/25 text-[#7AE5A6]"
+                    : "bg-red-500/20 text-red-300"
+                }`}
+              >
+                {fl.available ? "Disponible" : "Agotado"}
+              </button>
+              <button
+                type="button"
+                onClick={() => removeFlavor(fl.id)}
+                aria-label={`Quitar sabor ${fl.name}`}
+                className="cursor-pointer rounded-full p-1 text-[#C9C3B8] hover:bg-red-500/20 hover:text-red-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2">

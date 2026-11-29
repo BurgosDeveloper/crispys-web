@@ -71,7 +71,7 @@ const INITIAL_MENU = [
     description:
       "Chuleta de cerdo ahumada, salsa de la casa, queso, tocineta, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_0972.jpg",
+    image_url: "/images/menu/DSC_0987.jpg",
     badge: null,
     supports_toppings: true,
     supports_fries: true,
@@ -97,7 +97,7 @@ const INITIAL_MENU = [
     description:
       "Doble smash de carne, doble tocineta, doble queso, pepinillos y salsa smash.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_0982.jpg",
+    image_url: "item:burger-new",
     badge: "¡NEW!",
     supports_toppings: true,
     supports_fries: true,
@@ -110,7 +110,7 @@ const INITIAL_MENU = [
     description:
       "Doble smash de carne, doble queso, tocineta, lechuga, tomate, cebolla y salsa tasty.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_0987.jpg",
+    image_url: "item:burger-new",
     badge: "¡NEW!",
     supports_toppings: true,
     supports_fries: true,
@@ -125,7 +125,7 @@ const INITIAL_MENU = [
     description:
       "Carne de novillo, pollo crispy, doble queso, doble tocineta, salsa de la casa, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 9.0,
-    image_url: "/images/menu/DSC_0989.jpg",
+    image_url: "/images/menu/DSC_0982.jpg",
     badge: "DOBLE SABOR",
     supports_toppings: true,
     supports_fries: true,
@@ -138,7 +138,7 @@ const INITIAL_MENU = [
     description:
       "Pollo crispy, chuleta ahumada, doble queso, doble tocineta, salsa de la casa, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 9.0,
-    image_url: "/images/menu/DSC_0996.jpg",
+    image_url: "/images/menu/DSC_0989.jpg",
     badge: "ESPECIAL",
     supports_toppings: true,
     supports_fries: true,
@@ -179,7 +179,7 @@ const INITIAL_MENU = [
     category: "extras",
     description: "Porción adicional de tocineta crujiente para sumar a tu pedido.",
     price_eur: 1.0,
-    image_url: "/images/menu/DSC_0982.jpg",
+    image_url: "item:extra-bacon",
     badge: null,
     supports_toppings: false,
     supports_fries: false,
@@ -203,7 +203,7 @@ const INITIAL_MENU = [
     category: "extras",
     description: "Carne de novillo, pollo crispy o chuleta ahumada extra.",
     price_eur: 3.0,
-    image_url: "/images/menu/DSC_0989.jpg",
+    image_url: "item:extra-protein",
     badge: null,
     supports_toppings: false,
     supports_fries: false,
@@ -233,6 +233,7 @@ const INITIAL_MENU = [
     badge: null,
     supports_toppings: false,
     supports_fries: false,
+    requires_flavor: true,
     sort_order: 160,
   },
   {
@@ -269,6 +270,7 @@ const INITIAL_MENU = [
     badge: "PARA COMPARTIR",
     supports_toppings: false,
     supports_fries: false,
+    requires_flavor: true,
     sort_order: 190,
   },
   {
@@ -305,6 +307,7 @@ const INITIAL_MENU = [
     badge: null,
     supports_toppings: false,
     supports_fries: false,
+    requires_flavor: true,
     sort_order: 220,
   },
 ];
@@ -324,6 +327,7 @@ async function main() {
       badge VARCHAR(40),
       supports_toppings BOOLEAN NOT NULL DEFAULT FALSE,
       supports_fries BOOLEAN NOT NULL DEFAULT FALSE,
+      requires_flavor BOOLEAN NOT NULL DEFAULT FALSE,
       available BOOLEAN NOT NULL DEFAULT TRUE,
       sort_order INTEGER NOT NULL DEFAULT 0,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -355,6 +359,9 @@ async function main() {
       quantity INTEGER NOT NULL,
       unit_price_eur NUMERIC(10, 2) NOT NULL,
       free_toppings TEXT[] NOT NULL DEFAULT '{}',
+      removed_ingredients TEXT[] NOT NULL DEFAULT '{}',
+      note TEXT NOT NULL DEFAULT '',
+      flavor VARCHAR(60) NOT NULL DEFAULT '',
       with_fries BOOLEAN NOT NULL DEFAULT FALSE,
       fries_price_eur NUMERIC(10, 2) NOT NULL DEFAULT 0,
       extras_json JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -405,6 +412,16 @@ async function main() {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS soda_flavors (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(60) UNIQUE NOT NULL,
+      available BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id)`;
@@ -427,7 +444,7 @@ async function main() {
   for (const item of INITIAL_MENU) {
     await sql`
       INSERT INTO menu_items (
-        slug, name, category, description, price_eur, image_url, badge, supports_toppings, supports_fries, available, sort_order
+        slug, name, category, description, price_eur, image_url, badge, supports_toppings, supports_fries, requires_flavor, available, sort_order
       ) VALUES (
         ${item.slug},
         ${item.name},
@@ -438,10 +455,27 @@ async function main() {
         ${item.badge},
         ${item.supports_toppings},
         ${item.supports_fries},
+        ${Boolean(item.requires_flavor)},
         TRUE,
         ${item.sort_order}
       )
       ON CONFLICT (slug) DO NOTHING
+    `;
+  }
+
+  const initialFlavors = [
+    ["Coca-Cola", 1],
+    ["Coca-Cola Zero", 2],
+    ["Naranja", 3],
+    ["Uva", 4],
+    ["Toronja", 5],
+    ["Frescolita", 6],
+  ];
+  for (const [name, sortOrder] of initialFlavors) {
+    await sql`
+      INSERT INTO soda_flavors (name, available, sort_order)
+      VALUES (${name}, TRUE, ${sortOrder})
+      ON CONFLICT (name) DO NOTHING
     `;
   }
 

@@ -126,8 +126,20 @@ async function runMigrations() {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS soda_flavors (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(60) UNIQUE NOT NULL,
+      available BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS requires_flavor BOOLEAN NOT NULL DEFAULT FALSE`;
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS removed_ingredients TEXT[] NOT NULL DEFAULT '{}'`;
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS flavor VARCHAR(60) NOT NULL DEFAULT ''`;
   await sql`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS rate_bs_eur NUMERIC(12, 2) NOT NULL DEFAULT 60.00`;
   await sql`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS rate_cop_eur NUMERIC(12, 2) NOT NULL DEFAULT 4500.00`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(32) NOT NULL DEFAULT 'efectivo'`;
@@ -140,6 +152,25 @@ async function runMigrations() {
   await sql`CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_site_events_created_at ON site_events(created_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_site_events_type ON site_events(event_type)`;
+
+  const flavorCount = await sql`SELECT COUNT(*)::int AS total FROM soda_flavors`;
+  if (Number(flavorCount[0]?.total ?? 0) === 0) {
+    const initialFlavors = [
+      ["Coca-Cola", 1],
+      ["Coca-Cola Zero", 2],
+      ["Naranja", 3],
+      ["Uva", 4],
+      ["Toronja", 5],
+      ["Frescolita", 6],
+    ] as const;
+    for (const [name, sortOrder] of initialFlavors) {
+      await sql`
+        INSERT INTO soda_flavors (name, available, sort_order)
+        VALUES (${name}, TRUE, ${sortOrder})
+        ON CONFLICT (name) DO NOTHING
+      `;
+    }
+  }
 
   await sql`
     INSERT INTO store_settings (id, store_open, closed_message, whatsapp_number, fries_service_price, announcement_text)

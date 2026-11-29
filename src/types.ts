@@ -17,8 +17,16 @@ export interface MenuItem {
   badge: string | null;
   supportsToppings: boolean;
   supportsFries: boolean;
+  requiresFlavor?: boolean;
   available: boolean;
   sortOrder: number;
+}
+
+export interface SodaFlavor {
+  id: number;
+  name: string;
+  available: boolean;
+  sortOrder?: number;
 }
 
 export interface StoreSettings {
@@ -56,6 +64,7 @@ export interface CartItem {
   freeToppings: string[];
   removedIngredients: string[];
   note: string;
+  flavor?: string;
   withFries: boolean;
   friesPriceEur: number;
   extras: CartExtra[];

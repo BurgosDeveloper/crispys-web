@@ -62,6 +62,7 @@ export default async (req: Request, context: Context) => {
           free_toppings AS "freeToppings",
           removed_ingredients AS "removedIngredients",
           note,
+          flavor,
           with_fries AS "withFries",
           extras_json AS "extras",
           line_total_eur::float AS "lineTotalEur"

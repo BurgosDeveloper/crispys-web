@@ -5,6 +5,7 @@ import type {
   CategoryKey,
   FreeTopping,
   MenuItem,
+  SodaFlavor,
   StoreSettings,
 } from "../types";
 import { getCartTotals } from "../utils/format";
@@ -53,6 +54,7 @@ const SECTION_ORDER: Array<Exclude<CategoryKey, "all">> = [
 export function HomePage() {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [freeToppings, setFreeToppings] = useState<FreeTopping[]>([]);
+  const [sodaFlavors, setSodaFlavors] = useState<SodaFlavor[]>([]);
   const [settings, setSettings] = useState<StoreSettings>({
     storeOpen: true,
     closedMessage: "",
@@ -81,6 +83,7 @@ export function HomePage() {
       .then((data) => {
         setItems(data.items ?? []);
         setFreeToppings(data.freeToppings ?? []);
+        setSodaFlavors(data.sodaFlavors ?? []);
         if (data.settings) setSettings(data.settings);
       })
       .catch(() => {
@@ -141,6 +144,11 @@ export function HomePage() {
   const handleQuickAdd = useCallback(
     (item: MenuItem) => {
       if (!item.available || !settings.storeOpen) return;
+      if (item.requiresFlavor) {
+        setCheckoutOpen(false);
+        setSelectedItem(item);
+        return;
+      }
       trackEvent("add_to_cart", item.slug);
       setCart((prev) => {
         const existing = prev.find(
@@ -149,6 +157,7 @@ export function HomePage() {
             c.freeToppings.length === 0 &&
             c.removedIngredients.length === 0 &&
             !c.note &&
+            !c.flavor &&
             !c.withFries &&
             c.extras.length === 0
         );
@@ -171,6 +180,7 @@ export function HomePage() {
             freeToppings: [],
             removedIngredients: [],
             note: "",
+            flavor: "",
             withFries: false,
             friesPriceEur: 0,
             extras: [],
@@ -190,6 +200,7 @@ export function HomePage() {
           c.freeToppings.length === 0 &&
           c.removedIngredients.length === 0 &&
           !c.note &&
+          !c.flavor &&
           !c.withFries &&
           c.extras.length === 0
       );
@@ -361,6 +372,7 @@ export function HomePage() {
         extrasCatalog={extrasCatalog}
         drinksCatalog={drinksCatalog}
         freeToppings={freeToppings}
+        sodaFlavors={sodaFlavors}
         friesPriceEur={settings.friesServicePrice}
         rateBsEur={settings.rateBsEur}
         rateCopEur={settings.rateCopEur}

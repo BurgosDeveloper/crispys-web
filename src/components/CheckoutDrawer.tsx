@@ -122,6 +122,7 @@ export function CheckoutDrawer({
             freeToppings: it.freeToppings,
             removedIngredients: it.removedIngredients,
             note: it.note,
+            flavor: it.flavor ?? "",
             withFries: it.withFries,
             extras: it.extras.map((ex) => ({
               menuItemId: ex.menuItemId,
@@ -332,6 +333,11 @@ export function CheckoutDrawer({
                                 <div className="min-w-0">
                                   <p className="text-sm font-bold text-[#1F1F1F]">
                                     {item.name}
+                                    {item.flavor ? (
+                                      <span className="ml-1.5 font-semibold text-[#B57A10]">
+                                        · {item.flavor}
+                                      </span>
+                                    ) : null}
                                   </p>
                                   {item.freeToppings.length > 0 && (
                                     <p className="mt-0.5 text-[11.5px] text-[#157740]">

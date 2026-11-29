@@ -17,6 +17,7 @@ const CreateItemSchema = z.object({
   badge: z.string().max(30).nullable().optional(),
   supportsToppings: z.boolean().optional().default(false),
   supportsFries: z.boolean().optional().default(false),
+  requiresFlavor: z.boolean().optional().default(false),
   available: z.boolean().optional().default(true),
 });
 
@@ -29,6 +30,7 @@ const UpdateItemSchema = z.object({
   badge: z.string().max(30).nullable().optional(),
   supportsToppings: z.boolean().optional(),
   supportsFries: z.boolean().optional(),
+  requiresFlavor: z.boolean().optional(),
   available: z.boolean().optional(),
 });
 
@@ -54,6 +56,7 @@ export default async (req: Request, context: Context) => {
         badge,
         supports_toppings AS "supportsToppings",
         supports_fries AS "supportsFries",
+        requires_flavor AS "requiresFlavor",
         available,
         sort_order AS "sortOrder"
       FROM menu_items
@@ -84,7 +87,7 @@ export default async (req: Request, context: Context) => {
 
     const created = await sql`
       INSERT INTO menu_items (
-        slug, name, category, description, price_eur, image_url, badge, supports_toppings, supports_fries, available, sort_order
+        slug, name, category, description, price_eur, image_url, badge, supports_toppings, supports_fries, requires_flavor, available, sort_order
       ) VALUES (
         ${slug},
         ${sanitizeText(d.name, 80)},
@@ -95,13 +98,14 @@ export default async (req: Request, context: Context) => {
         ${d.badge ? sanitizeText(d.badge, 30) : null},
         ${d.supportsToppings},
         ${d.supportsFries},
+        ${d.requiresFlavor},
         ${d.available},
         999
       )
       RETURNING
         id, slug, name, category, description, price_eur::float AS "priceEur",
         image_url AS "imageUrl", badge, supports_toppings AS "supportsToppings",
-        supports_fries AS "supportsFries", available, sort_order AS "sortOrder"
+        supports_fries AS "supportsFries", requires_flavor AS "requiresFlavor", available, sort_order AS "sortOrder"
     `;
     return jsonResponse({ item: created[0] }, 201);
   }
@@ -136,13 +140,14 @@ export default async (req: Request, context: Context) => {
         badge = ${d.badge !== undefined ? (d.badge ? sanitizeText(d.badge, 30) : null) : cur.badge},
         supports_toppings = ${d.supportsToppings ?? cur.supports_toppings},
         supports_fries = ${d.supportsFries ?? cur.supports_fries},
+        requires_flavor = ${d.requiresFlavor ?? cur.requires_flavor},
         available = ${d.available ?? cur.available},
         updated_at = NOW()
       WHERE id = ${itemId}
       RETURNING
         id, slug, name, category, description, price_eur::float AS "priceEur",
         image_url AS "imageUrl", badge, supports_toppings AS "supportsToppings",
-        supports_fries AS "supportsFries", available, sort_order AS "sortOrder"
+        supports_fries AS "supportsFries", requires_flavor AS "requiresFlavor", available, sort_order AS "sortOrder"
     `;
     return jsonResponse({ item: updated[0] });
   }

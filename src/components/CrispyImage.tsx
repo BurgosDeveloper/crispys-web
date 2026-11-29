@@ -10,7 +10,7 @@ interface CrispyImageProps {
 }
 
 export function getOptimizedImageUrl(src: string, width = 640): string {
-  if (!src || src.startsWith("drink:")) return src;
+  if (!src || src.startsWith("drink:") || src.startsWith("item:")) return src;
   if (import.meta.env.PROD && src.startsWith("/")) {
     return `/.netlify/images?url=${encodeURIComponent(src)}&w=${width}&q=82`;
   }
@@ -26,8 +26,9 @@ export function CrispyImage({
 }: CrispyImageProps) {
   const [loaded, setLoaded] = useState(false);
 
-  if (src.startsWith("drink:")) {
-    return <DrinkArt kind={src.replace("drink:", "")} className={className} />;
+  if (src.startsWith("drink:") || src.startsWith("item:")) {
+    const kind = src.replace(/^(drink|item):/, "");
+    return <DrinkArt kind={kind} className={className} />;
   }
 
   const finalSrc = getOptimizedImageUrl(src, width);

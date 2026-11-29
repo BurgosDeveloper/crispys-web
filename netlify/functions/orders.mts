@@ -40,6 +40,7 @@ const OrderSchema = z.object({
         freeToppings: z.array(z.string().max(40)).max(2).optional().default([]),
         removedIngredients: z.array(z.string().max(50)).max(12).optional().default([]),
         note: z.string().max(160).optional().default(""),
+        flavor: z.string().max(60).optional().default(""),
         withFries: z.boolean().optional().default(false),
         extras: z
           .array(
@@ -148,12 +149,22 @@ export default async (req: Request, context: Context) => {
         price_eur::float AS "priceEur",
         supports_toppings AS "supportsToppings",
         supports_fries AS "supportsFries",
+        requires_flavor AS "requiresFlavor",
         available
       FROM menu_items
     `;
     const menuMap = new Map<number, (typeof allMenuRows)[number]>();
     for (const row of allMenuRows) {
       menuMap.set(Number(row.id), row);
+    }
+
+    const activeFlavorRows = await sql`
+      SELECT name FROM soda_flavors WHERE available = TRUE
+    `;
+    const activeFlavorsMap = new Map<string, string>();
+    for (const f of activeFlavorRows) {
+      const fName = String(f.name);
+      activeFlavorsMap.set(fName.toLowerCase(), fName);
     }
 
     let orderTotalEur = 0;
@@ -170,6 +181,7 @@ export default async (req: Request, context: Context) => {
       freeToppings: string[];
       removedIngredients: string[];
       note: string;
+      flavor: string;
       withFries: boolean;
       friesPriceEur: number;
       extras: Array<{
@@ -192,6 +204,23 @@ export default async (req: Request, context: Context) => {
           { error: "Uno de los productos elegidos ya no está disponible." },
           400
         );
+      }
+
+      let chosenFlavor = "";
+      if (dbItem.requiresFlavor) {
+        const cleanFlavor = sanitizeText(reqItem.flavor ?? "", 60);
+        if (activeFlavorsMap.size > 0) {
+          const matched = activeFlavorsMap.get(cleanFlavor.toLowerCase());
+          if (!matched) {
+            return jsonResponse(
+              { error: `Elige un sabor disponible para ${dbItem.name}.` },
+              400
+            );
+          }
+          chosenFlavor = matched;
+        } else {
+          chosenFlavor = cleanFlavor;
+        }
       }
 
       const unitPrice = Number(dbItem.priceEur);
@@ -250,6 +279,7 @@ export default async (req: Request, context: Context) => {
         freeToppings: validToppings,
         removedIngredients,
         note: itemNote,
+        flavor: chosenFlavor,
         withFries,
         friesPriceEur: friesUnitPrice,
         extras: builtExtras,
@@ -276,8 +306,9 @@ export default async (req: Request, context: Context) => {
     ];
 
     for (const line of builtLines) {
+      const flavorLabel = line.flavor ? ` (${line.flavor})` : "";
       linesText.push(
-        `• ${line.quantity}x *${line.itemName}* — ${formatEur(line.lineTotalEur)} | ${formatBs(line.lineTotalBs)} | ${formatCop(line.lineTotalCop)}`
+        `• ${line.quantity}x *${line.itemName}${flavorLabel}* — ${formatEur(line.lineTotalEur)} | ${formatBs(line.lineTotalBs)} | ${formatCop(line.lineTotalCop)}`
       );
       if (line.freeToppings.length > 0) {
         linesText.push(`   ↳ Gratis: ${line.freeToppings.join(", ")}`);
@@ -336,7 +367,7 @@ export default async (req: Request, context: Context) => {
       await sql`
         INSERT INTO order_items (
           order_id, menu_item_id, item_name, category, quantity, unit_price_eur,
-          free_toppings, removed_ingredients, note, with_fries, fries_price_eur, extras_json, line_total_eur
+          free_toppings, removed_ingredients, note, flavor, with_fries, fries_price_eur, extras_json, line_total_eur
         ) VALUES (
           ${orderId},
           ${line.menuItemId},
@@ -347,6 +378,7 @@ export default async (req: Request, context: Context) => {
           ${line.freeToppings},
           ${line.removedIngredients},
           ${line.note},
+          ${line.flavor},
           ${line.withFries},
           ${line.friesPriceEur},
           ${JSON.stringify(line.extras)}::jsonb,
