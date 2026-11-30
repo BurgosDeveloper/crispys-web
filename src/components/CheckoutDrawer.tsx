@@ -328,6 +328,7 @@ export function CheckoutDrawer({
                                   src={item.imageUrl}
                                   alt={item.name}
                                   width={120}
+                                  eager
                                   className="h-14 w-14 shrink-0 rounded-[4px] border border-[#EAEAEF]"
                                 />
                                 <div className="min-w-0">

@@ -93,3 +93,43 @@ export function getRemovableIngredients(description: string): string[] {
   }
   return found;
 }
+
+export function getCartItemSignature(item: CartItem): string {
+  const toppings = [...item.freeToppings].sort().join("|");
+  const removed = [...item.removedIngredients].sort().join("|");
+  const extras = [...item.extras]
+    .sort((a, b) => a.menuItemId - b.menuItemId)
+    .map((ex) => `${ex.menuItemId}:${ex.quantity}`)
+    .join("|");
+  const flavor = (item.flavor ?? "").trim().toLowerCase();
+  const note = item.note.trim().toLowerCase();
+  return [
+    item.menuItemId,
+    flavor,
+    item.withFries ? "1" : "0",
+    toppings,
+    removed,
+    extras,
+    note,
+  ].join("::");
+}
+
+export function mergeCartItems(
+  existing: CartItem[],
+  incoming: CartItem[]
+): CartItem[] {
+  const next = existing.map((item) => ({ ...item }));
+  for (const inc of incoming) {
+    const sig = getCartItemSignature(inc);
+    const matchIdx = next.findIndex((item) => getCartItemSignature(item) === sig);
+    if (matchIdx !== -1) {
+      next[matchIdx] = {
+        ...next[matchIdx],
+        quantity: next[matchIdx].quantity + inc.quantity,
+      };
+    } else {
+      next.push(inc);
+    }
+  }
+  return next;
+}

@@ -8,7 +8,7 @@ import type {
   SodaFlavor,
   StoreSettings,
 } from "../types";
-import { getCartTotals } from "../utils/format";
+import { getCartTotals, mergeCartItems } from "../utils/format";
 import { trackEvent } from "../utils/tracking";
 import { CategoryTabs } from "../components/CategoryTabs";
 import { CheckoutDrawer } from "../components/CheckoutDrawer";
@@ -129,14 +129,19 @@ export function HomePage() {
       for (const it of newItems) {
         trackEvent("add_to_cart", it.slug);
       }
-      setCart((prev) => [...prev, ...newItems]);
+      setCart((prev) => mergeCartItems(prev, newItems));
+      const totalAdded = newItems.reduce((acc, it) => acc + it.quantity, 0);
       const mainName = newItems[0]?.name ?? "Producto";
-      const extraDrinks = newItems.length - 1;
-      showToast(
-        extraDrinks > 0
-          ? `Agregado: ${mainName} + bebida`
-          : `Agregado: ${mainName}`
+      const hasMultipleTypes = newItems.some(
+        (it) => it.menuItemId !== newItems[0]?.menuItemId
       );
+      if (hasMultipleTypes) {
+        showToast(`Agregado: ${totalAdded} productos al pedido`);
+      } else if (totalAdded > 1) {
+        showToast(`Agregado: ${totalAdded}x ${mainName}`);
+      } else {
+        showToast(`Agregado: ${mainName}`);
+      }
     },
     [showToast]
   );

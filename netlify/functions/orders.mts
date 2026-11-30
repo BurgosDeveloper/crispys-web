@@ -12,10 +12,10 @@ import {
 const ALLOWED_TOPPINGS = new Set(FREE_TOPPINGS.map((t) => t.name));
 
 const PAYMENT_LABELS: Record<string, string> = {
-  pago_movil: "Pago Móvil (Banco Banesco · 17.875.053 · 04247233577)",
-  binance: "Binance (CARLOS94SANCHEZ18@GMAIL.COM)",
-  bancolombia: "Bancolombia Ahorro (824-000134-80)",
-  zelle: "Zelle (INGENIEROSANCHEZ23@GMAIL.COM)",
+  pago_movil: "Pago Móvil",
+  binance: "Binance",
+  bancolombia: "Bancolombia",
+  zelle: "Zelle",
   efectivo: "Efectivo",
 };
 
@@ -293,57 +293,58 @@ export default async (req: Request, context: Context) => {
     const orderCode = `CRP-${Date.now().toString().slice(-4)}${suffix}`;
 
     const linesText: string[] = [
-      `🍔 *NUEVO PEDIDO CRISPYS* (${orderCode})`,
-      `👤 *Nombre:* ${cleanName}`,
-      `🛵 *Entrega:* ${
-        deliveryType === "delivery"
-          ? "Delivery (Envío mi ubicación ahora mismo 📍)"
-          : "Retiro en el local"
-      }`,
-      `💳 *Método de pago:* ${PAYMENT_LABELS[paymentMethod]}`,
+      `*PEDIDO CRISPYS* · #${orderCode}`,
+      `*Cliente:* ${cleanName}`,
+      `*Entrega:* ${deliveryType === "delivery" ? "Delivery" : "Retiro en local"}`,
+      `*Pago:* ${PAYMENT_LABELS[paymentMethod]}`,
       "",
-      "*Detalle del pedido:*",
+      "*Productos:*",
     ];
 
     for (const line of builtLines) {
-      const flavorLabel = line.flavor ? ` (${line.flavor})` : "";
+      const flavorLabel = line.flavor ? ` - ${line.flavor}` : "";
       linesText.push(
-        `• ${line.quantity}x *${line.itemName}${flavorLabel}* — ${formatEur(line.lineTotalEur)} | ${formatBs(line.lineTotalBs)} | ${formatCop(line.lineTotalCop)}`
+        `${line.quantity}x *${line.itemName}${flavorLabel}* (${formatEur(line.lineTotalEur)})`
       );
+      const details: string[] = [];
       if (line.freeToppings.length > 0) {
-        linesText.push(`   ↳ Gratis: ${line.freeToppings.join(", ")}`);
+        details.push(`  - Gratis: ${line.freeToppings.join(", ")}`);
       }
       if (line.removedIngredients.length > 0) {
-        linesText.push(`   ↳ ${line.removedIngredients.join(", ")}`);
+        details.push(`  - Quitar: ${line.removedIngredients.join(", ")}`);
       }
       if (line.withFries) {
-        linesText.push(
-          `   ↳ + Servicio de papas fritas (+${formatEur(line.friesPriceEur)})`
-        );
+        details.push(`  - Con papas fritas (+${formatEur(line.friesPriceEur)})`);
       }
       for (const ex of line.extras) {
-        linesText.push(
-          `   ↳ + ${ex.quantity}x ${ex.name} (+${formatEur(ex.priceEur * ex.quantity)})`
+        details.push(
+          `  - Extra: ${ex.quantity}x ${ex.name} (+${formatEur(ex.priceEur * ex.quantity)})`
         );
       }
       if (line.note) {
-        linesText.push(`   ↳ Nota: ${line.note}`);
+        details.push(`  - Nota: ${line.note}`);
+      }
+      if (details.length > 0) {
+        linesText.push(...details, "");
       }
     }
 
-    linesText.push("");
-    linesText.push("*TOTAL A PAGAR (3 MONEDAS):*");
-    linesText.push(`💶 *Euros:* ${formatEur(orderTotalEur)}`);
-    linesText.push(`🇻🇪 *Bolívares:* ${formatBs(orderTotalBs)}`);
-    linesText.push(`🇨🇴 *Pesos:* ${formatCop(orderTotalCop)}`);
+    if (linesText[linesText.length - 1] !== "") {
+      linesText.push("");
+    }
+    linesText.push("*Total:*");
+    linesText.push(`• ${formatEur(orderTotalEur)}`);
+    linesText.push(`• ${formatBs(orderTotalBs)}`);
+    linesText.push(`• ${formatCop(orderTotalCop)}`);
 
-    if (paymentMethod !== "efectivo") {
-      linesText.push("📸 *Envío mi comprobante de pago por aquí mismo.*");
+    if (deliveryType === "delivery" || paymentMethod !== "efectivo") {
+      linesText.push("");
     }
     if (deliveryType === "delivery") {
-      linesText.push(
-        "📍 *Ahora te comparto mi ubicación para calcular el delivery.*"
-      );
+      linesText.push("📍 Envío mi ubicación ahora.");
+    }
+    if (paymentMethod !== "efectivo") {
+      linesText.push("📸 Envío mi comprobante por aquí.");
     }
 
     const whatsappMessage = linesText.join("\n");
