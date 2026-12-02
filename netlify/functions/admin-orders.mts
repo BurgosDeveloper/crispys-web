@@ -61,6 +61,7 @@ export default async (req: Request, context: Context) => {
           quantity,
           free_toppings AS "freeToppings",
           removed_ingredients AS "removedIngredients",
+          selected_proteins AS "selectedProteins",
           note,
           flavor,
           with_fries AS "withFries",

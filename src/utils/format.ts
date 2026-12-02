@@ -97,6 +97,9 @@ export function getRemovableIngredients(description: string): string[] {
 export function getCartItemSignature(item: CartItem): string {
   const toppings = [...item.freeToppings].sort().join("|");
   const removed = [...item.removedIngredients].sort().join("|");
+  const proteins = (item.selectedProteins ?? [])
+    .map((p) => p.trim().toLowerCase())
+    .join("|");
   const extras = [...item.extras]
     .sort((a, b) => a.menuItemId - b.menuItemId)
     .map((ex) => `${ex.menuItemId}:${ex.quantity}`)
@@ -106,6 +109,7 @@ export function getCartItemSignature(item: CartItem): string {
   return [
     item.menuItemId,
     flavor,
+    proteins,
     item.withFries ? "1" : "0",
     toppings,
     removed,

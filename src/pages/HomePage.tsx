@@ -5,6 +5,7 @@ import type {
   CategoryKey,
   FreeTopping,
   MenuItem,
+  ProteinOption,
   SodaFlavor,
   StoreSettings,
 } from "../types";
@@ -54,6 +55,7 @@ const SECTION_ORDER: Array<Exclude<CategoryKey, "all">> = [
 export function HomePage() {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [freeToppings, setFreeToppings] = useState<FreeTopping[]>([]);
+  const [proteins, setProteins] = useState<ProteinOption[]>([]);
   const [sodaFlavors, setSodaFlavors] = useState<SodaFlavor[]>([]);
   const [settings, setSettings] = useState<StoreSettings>({
     storeOpen: true,
@@ -83,6 +85,7 @@ export function HomePage() {
       .then((data) => {
         setItems(data.items ?? []);
         setFreeToppings(data.freeToppings ?? []);
+        setProteins(data.proteins ?? []);
         setSodaFlavors(data.sodaFlavors ?? []);
         if (data.settings) setSettings(data.settings);
       })
@@ -161,6 +164,7 @@ export function HomePage() {
             c.menuItemId === item.id &&
             c.freeToppings.length === 0 &&
             c.removedIngredients.length === 0 &&
+            (c.selectedProteins?.length ?? 0) === 0 &&
             !c.note &&
             !c.flavor &&
             !c.withFries &&
@@ -184,6 +188,7 @@ export function HomePage() {
             quantity: 1,
             freeToppings: [],
             removedIngredients: [],
+            selectedProteins: [],
             note: "",
             flavor: "",
             withFries: false,
@@ -204,6 +209,7 @@ export function HomePage() {
           c.menuItemId === item.id &&
           c.freeToppings.length === 0 &&
           c.removedIngredients.length === 0 &&
+          (c.selectedProteins?.length ?? 0) === 0 &&
           !c.note &&
           !c.flavor &&
           !c.withFries &&
@@ -304,7 +310,7 @@ export function HomePage() {
         ) : (
           <div className="space-y-10">
             {visibleSections.map((secKey) => {
-              const secItems = items.filter((i) => i.category === secKey);
+              const secItems = items.filter((i) => i.category === secKey && i.available);
               if (secItems.length === 0) return null;
               const meta = SECTION_META[secKey];
               return (
@@ -341,11 +347,11 @@ export function HomePage() {
       <footer className="mt-16 border-t border-[#E3E3E6] bg-white">
         <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-[#6B6B6B] sm:flex-row sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[#171717] p-1">
+            <div className="flex h-8 items-center justify-center rounded-[5px] bg-[#171717] px-2">
               <img
                 src="/images/brand/crispys-logo.png"
                 alt="Crispys"
-                className="h-full w-auto object-contain"
+                className="h-5 w-auto object-contain"
               />
             </div>
             <span className="font-bold text-[#1F1F1F]">CRISPYS BURGER</span>
@@ -377,6 +383,7 @@ export function HomePage() {
         extrasCatalog={extrasCatalog}
         drinksCatalog={drinksCatalog}
         freeToppings={freeToppings}
+        proteins={proteins}
         sodaFlavors={sodaFlavors}
         friesPriceEur={settings.friesServicePrice}
         rateBsEur={settings.rateBsEur}

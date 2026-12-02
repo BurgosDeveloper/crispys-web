@@ -1,6 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
 import { z } from "zod";
-import { ensureSchema, FREE_TOPPINGS, getSql } from "./lib/db.mts";
+import { ensureSchema, getSql } from "./lib/db.mts";
 import {
   checkRateLimit,
   getClientIp,
@@ -8,8 +8,6 @@ import {
   jsonResponse,
   sanitizeText,
 } from "./lib/security.mts";
-
-const ALLOWED_TOPPINGS = new Set(FREE_TOPPINGS.map((t) => t.name));
 
 const PAYMENT_LABELS: Record<string, string> = {
   pago_movil: "Pago Móvil",
@@ -39,6 +37,7 @@ const OrderSchema = z.object({
         quantity: z.number().int().min(1).max(20),
         freeToppings: z.array(z.string().max(40)).max(2).optional().default([]),
         removedIngredients: z.array(z.string().max(50)).max(12).optional().default([]),
+        selectedProteins: z.array(z.string().max(60)).max(4).optional().default([]),
         note: z.string().max(160).optional().default(""),
         flavor: z.string().max(60).optional().default(""),
         withFries: z.boolean().optional().default(false),
@@ -150,6 +149,7 @@ export default async (req: Request, context: Context) => {
         supports_toppings AS "supportsToppings",
         supports_fries AS "supportsFries",
         requires_flavor AS "requiresFlavor",
+        default_proteins AS "defaultProteins",
         available
       FROM menu_items
     `;
@@ -158,13 +158,28 @@ export default async (req: Request, context: Context) => {
       menuMap.set(Number(row.id), row);
     }
 
-    const activeFlavorRows = await sql`
-      SELECT name FROM soda_flavors WHERE available = TRUE
-    `;
+    const [activeFlavorRows, activeProteinRows, activeToppingRows] = await Promise.all([
+      sql`SELECT name FROM soda_flavors WHERE available = TRUE`,
+      sql`SELECT name FROM proteins WHERE available = TRUE`,
+      sql`SELECT name FROM free_toppings WHERE available = TRUE`,
+    ]);
+
     const activeFlavorsMap = new Map<string, string>();
     for (const f of activeFlavorRows) {
       const fName = String(f.name);
       activeFlavorsMap.set(fName.toLowerCase(), fName);
+    }
+
+    const activeProteinsMap = new Map<string, string>();
+    for (const p of activeProteinRows) {
+      const pName = String(p.name);
+      activeProteinsMap.set(pName.toLowerCase(), pName);
+    }
+
+    const allowedToppingsMap = new Map<string, string>();
+    for (const t of activeToppingRows) {
+      const tName = String(t.name);
+      allowedToppingsMap.set(tName.toLowerCase(), tName);
     }
 
     let orderTotalEur = 0;
@@ -180,6 +195,7 @@ export default async (req: Request, context: Context) => {
       unitPriceEur: number;
       freeToppings: string[];
       removedIngredients: string[];
+      selectedProteins: string[];
       note: string;
       flavor: string;
       withFries: boolean;
@@ -206,6 +222,40 @@ export default async (req: Request, context: Context) => {
         );
       }
 
+      const defaultProteins: string[] = Array.isArray(dbItem.defaultProteins)
+        ? dbItem.defaultProteins.map((p: unknown) => String(p))
+        : [];
+      let selectedProteins: string[] = [];
+      if (defaultProteins.length > 0 && (reqItem.selectedProteins?.length ?? 0) > 0) {
+        if (reqItem.selectedProteins.length !== defaultProteins.length) {
+          return jsonResponse(
+            { error: `Revisa las proteínas elegidas para ${dbItem.name}.` },
+            400
+          );
+        }
+        const normalizedProteins: string[] = [];
+        for (let i = 0; i < defaultProteins.length; i += 1) {
+          const cleanP = sanitizeText(reqItem.selectedProteins[i] ?? "", 60);
+          const lowerP = cleanP.toLowerCase();
+          if (lowerP === defaultProteins[i].toLowerCase()) {
+            normalizedProteins.push(defaultProteins[i]);
+          } else if (activeProteinsMap.has(lowerP)) {
+            normalizedProteins.push(activeProteinsMap.get(lowerP)!);
+          } else {
+            return jsonResponse(
+              { error: "Una de las proteínas elegidas ya no está disponible." },
+              400
+            );
+          }
+        }
+        const hasSwap = normalizedProteins.some(
+          (p, idx) => p.toLowerCase() !== defaultProteins[idx].toLowerCase()
+        );
+        if (hasSwap) {
+          selectedProteins = normalizedProteins;
+        }
+      }
+
       let chosenFlavor = "";
       if (dbItem.requiresFlavor) {
         const cleanFlavor = sanitizeText(reqItem.flavor ?? "", 60);
@@ -226,7 +276,11 @@ export default async (req: Request, context: Context) => {
       const unitPrice = Number(dbItem.priceEur);
       const validToppings = dbItem.supportsToppings
         ? Array.from(
-            new Set(reqItem.freeToppings.filter((t) => ALLOWED_TOPPINGS.has(t)))
+            new Set(
+              reqItem.freeToppings
+                .map((t) => allowedToppingsMap.get(sanitizeText(t, 40).toLowerCase()) ?? "")
+                .filter((t) => t.length > 0)
+            )
           ).slice(0, 2)
         : [];
       const removedIngredients = Array.from(
@@ -278,6 +332,7 @@ export default async (req: Request, context: Context) => {
         unitPriceEur: unitPrice,
         freeToppings: validToppings,
         removedIngredients,
+        selectedProteins,
         note: itemNote,
         flavor: chosenFlavor,
         withFries,
@@ -307,6 +362,10 @@ export default async (req: Request, context: Context) => {
         `${line.quantity}x *${line.itemName}${flavorLabel}* (${formatEur(line.lineTotalEur)})`
       );
       const details: string[] = [];
+      if (line.selectedProteins.length > 0) {
+        const label = line.selectedProteins.length === 1 ? "Proteína" : "Proteínas";
+        details.push(`  - ${label}: ${line.selectedProteins.join(", ")}`);
+      }
       if (line.freeToppings.length > 0) {
         details.push(`  - Gratis: ${line.freeToppings.join(", ")}`);
       }
@@ -368,7 +427,7 @@ export default async (req: Request, context: Context) => {
       await sql`
         INSERT INTO order_items (
           order_id, menu_item_id, item_name, category, quantity, unit_price_eur,
-          free_toppings, removed_ingredients, note, flavor, with_fries, fries_price_eur, extras_json, line_total_eur
+          free_toppings, removed_ingredients, selected_proteins, note, flavor, with_fries, fries_price_eur, extras_json, line_total_eur
         ) VALUES (
           ${orderId},
           ${line.menuItemId},
@@ -378,6 +437,7 @@ export default async (req: Request, context: Context) => {
           ${line.unitPriceEur},
           ${line.freeToppings},
           ${line.removedIngredients},
+          ${line.selectedProteins},
           ${line.note},
           ${line.flavor},
           ${line.withFries},

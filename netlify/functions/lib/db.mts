@@ -43,6 +43,8 @@ async function runMigrations() {
       badge VARCHAR(40),
       supports_toppings BOOLEAN NOT NULL DEFAULT FALSE,
       supports_fries BOOLEAN NOT NULL DEFAULT FALSE,
+      requires_flavor BOOLEAN NOT NULL DEFAULT FALSE,
+      default_proteins TEXT[] NOT NULL DEFAULT '{}',
       available BOOLEAN NOT NULL DEFAULT TRUE,
       sort_order INTEGER NOT NULL DEFAULT 0,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -75,7 +77,9 @@ async function runMigrations() {
       unit_price_eur NUMERIC(10, 2) NOT NULL,
       free_toppings TEXT[] NOT NULL DEFAULT '{}',
       removed_ingredients TEXT[] NOT NULL DEFAULT '{}',
+      selected_proteins TEXT[] NOT NULL DEFAULT '{}',
       note TEXT NOT NULL DEFAULT '',
+      flavor VARCHAR(60) NOT NULL DEFAULT '',
       with_fries BOOLEAN NOT NULL DEFAULT FALSE,
       fries_price_eur NUMERIC(10, 2) NOT NULL DEFAULT 0,
       extras_json JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -136,8 +140,31 @@ async function runMigrations() {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS proteins (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(60) UNIQUE NOT NULL,
+      available BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS free_toppings (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(60) UNIQUE NOT NULL,
+      image_url TEXT NOT NULL DEFAULT '',
+      available BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
   await sql`ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS requires_flavor BOOLEAN NOT NULL DEFAULT FALSE`;
+  await sql`ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS default_proteins TEXT[] NOT NULL DEFAULT '{}'`;
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS removed_ingredients TEXT[] NOT NULL DEFAULT '{}'`;
+  await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS selected_proteins TEXT[] NOT NULL DEFAULT '{}'`;
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS note TEXT NOT NULL DEFAULT ''`;
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS flavor VARCHAR(60) NOT NULL DEFAULT ''`;
   await sql`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS rate_bs_eur NUMERIC(12, 2) NOT NULL DEFAULT 60.00`;
@@ -167,6 +194,37 @@ async function runMigrations() {
       await sql`
         INSERT INTO soda_flavors (name, available, sort_order)
         VALUES (${name}, TRUE, ${sortOrder})
+        ON CONFLICT (name) DO NOTHING
+      `;
+    }
+  }
+
+  const proteinCount = await sql`SELECT COUNT(*)::int AS total FROM proteins`;
+  if (Number(proteinCount[0]?.total ?? 0) === 0) {
+    const initialProteins = [
+      ["Carne de novillo", 1],
+      ["Pollo crispy", 2],
+      ["Pechuga a la plancha", 3],
+      ["Chuleta ahumada", 4],
+      ["Carne mechada", 5],
+      ["Carne smash", 6],
+    ] as const;
+    for (const [name, sortOrder] of initialProteins) {
+      await sql`
+        INSERT INTO proteins (name, available, sort_order)
+        VALUES (${name}, TRUE, ${sortOrder})
+        ON CONFLICT (name) DO NOTHING
+      `;
+    }
+  }
+
+  const toppingCount = await sql`SELECT COUNT(*)::int AS total FROM free_toppings`;
+  if (Number(toppingCount[0]?.total ?? 0) === 0) {
+    for (let i = 0; i < FREE_TOPPINGS.length; i += 1) {
+      const t = FREE_TOPPINGS[i];
+      await sql`
+        INSERT INTO free_toppings (name, image_url, available, sort_order)
+        VALUES (${t.name}, ${t.image}, TRUE, ${i + 1})
         ON CONFLICT (name) DO NOTHING
       `;
     }

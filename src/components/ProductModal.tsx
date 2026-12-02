@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Copy, Minus, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Check, Copy, Minus, Plus, X } from "lucide-react";
 import type {
   CartExtra,
   CartItem,
   FreeTopping,
   MenuItem,
+  ProteinOption,
   SodaFlavor,
 } from "../types";
 import {
@@ -24,16 +25,21 @@ const MAX_FREE_TOPPINGS = 2;
 interface UnitDraft {
   selectedToppings: string[];
   removedIngredients: string[];
+  selectedProteins: string[];
   withFries: boolean;
   extraQuantities: Record<number, number>;
   selectedFlavor: string;
   note: string;
 }
 
-function createEmptyUnit(defaultFlavor: string): UnitDraft {
+function createEmptyUnit(
+  defaultFlavor: string,
+  defaultProteins: string[] = []
+): UnitDraft {
   return {
     selectedToppings: [],
     removedIngredients: [],
+    selectedProteins: [...defaultProteins],
     withFries: false,
     extraQuantities: {},
     selectedFlavor: defaultFlavor,
@@ -41,8 +47,18 @@ function createEmptyUnit(defaultFlavor: string): UnitDraft {
   };
 }
 
-function getUnitSummary(unit: UnitDraft): string {
+function hasProteinSwap(selected: string[], defaults: string[]): boolean {
+  if (defaults.length === 0) return false;
+  return defaults.some(
+    (def, idx) => (selected[idx] ?? def).toLowerCase() !== def.toLowerCase()
+  );
+}
+
+function getUnitSummary(unit: UnitDraft, defaultProteins: string[]): string {
   const parts: string[] = [];
+  if (hasProteinSwap(unit.selectedProteins, defaultProteins)) {
+    parts.push("Cambio prot.");
+  }
   if (unit.selectedToppings.length > 0) {
     parts.push(`${unit.selectedToppings.length} gratis`);
   }
@@ -70,6 +86,7 @@ interface ProductModalProps {
   extrasCatalog: MenuItem[];
   drinksCatalog: MenuItem[];
   freeToppings: FreeTopping[];
+  proteins: ProteinOption[];
   sodaFlavors: SodaFlavor[];
   friesPriceEur: number;
   rateBsEur: number;
@@ -84,6 +101,7 @@ export function ProductModal({
   extrasCatalog,
   drinksCatalog,
   freeToppings,
+  proteins,
   sodaFlavors,
   friesPriceEur,
   rateBsEur,
@@ -97,10 +115,21 @@ export function ProductModal({
     [sodaFlavors]
   );
 
+  const availableProteins = useMemo(
+    () => proteins.filter((p) => p.available !== false),
+    [proteins]
+  );
+
+  const defaultProteins = useMemo(
+    () => item?.defaultProteins ?? [],
+    [item]
+  );
+
   const [units, setUnits] = useState<UnitDraft[]>(() => [
-    createEmptyUnit(availableFlavors[0]?.name ?? ""),
+    createEmptyUnit(availableFlavors[0]?.name ?? "", defaultProteins),
   ]);
   const [activeUnitIdx, setActiveUnitIdx] = useState(0);
+  const [editingProteinSlot, setEditingProteinSlot] = useState<number | null>(null);
   const [simpleQuantity, setSimpleQuantity] = useState(1);
   const [drinkQuantities, setDrinkQuantities] = useState<Record<number, number>>({});
   const [drinkFlavors, setDrinkFlavors] = useState<Record<number, string[]>>({});
@@ -109,13 +138,14 @@ export function ProductModal({
 
   useEffect(() => {
     const defaultFlavor = availableFlavors[0]?.name ?? "";
-    setUnits([createEmptyUnit(defaultFlavor)]);
+    setUnits([createEmptyUnit(defaultFlavor, defaultProteins)]);
     setActiveUnitIdx(0);
+    setEditingProteinSlot(null);
     setSimpleQuantity(1);
     setDrinkQuantities({});
     setDrinkFlavors({});
     setLimitBump(false);
-  }, [item?.id, availableFlavors]);
+  }, [item?.id, availableFlavors, defaultProteins]);
 
   const removableList = useMemo(() => {
     if (!item || !item.supportsToppings) return [];
@@ -150,8 +180,9 @@ export function ProductModal({
       if (units.length >= 20) return;
       const defaultFlavor = availableFlavors[0]?.name ?? "";
       const nextLen = units.length + 1;
-      setUnits((prev) => [...prev, createEmptyUnit(defaultFlavor)]);
+      setUnits((prev) => [...prev, createEmptyUnit(defaultFlavor, defaultProteins)]);
       setActiveUnitIdx(nextLen - 1);
+      setEditingProteinSlot(null);
       if (isBurgerOrNuggets) {
         scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -159,6 +190,7 @@ export function ProductModal({
       const nextLen = units.length - 1;
       setUnits((prev) => prev.slice(0, nextLen));
       setActiveUnitIdx((idx) => Math.min(idx, nextLen - 1));
+      setEditingProteinSlot(null);
     }
   };
 
@@ -173,10 +205,23 @@ export function ProductModal({
               ...first,
               selectedToppings: [...first.selectedToppings],
               removedIngredients: [...first.removedIngredients],
+              selectedProteins: [...first.selectedProteins],
               extraQuantities: { ...first.extraQuantities },
             }
       );
     });
+  };
+
+  const selectProteinForSlot = (slotIdx: number, proteinName: string) => {
+    updateActiveUnit((u) => {
+      const next = [...u.selectedProteins];
+      while (next.length < defaultProteins.length) {
+        next.push(defaultProteins[next.length] ?? "");
+      }
+      next[slotIdx] = proteinName;
+      return { ...u, selectedProteins: next };
+    });
+    setEditingProteinSlot(null);
   };
 
   const toggleTopping = (name: string) => {
@@ -298,6 +343,9 @@ export function ProductModal({
 
     if (isMultiUnitCustomizable) {
       units.forEach((u, idx) => {
+        const swapped = hasProteinSwap(u.selectedProteins, defaultProteins)
+          ? defaultProteins.map((def, sIdx) => u.selectedProteins[sIdx] ?? def)
+          : [];
         rawBatch.push({
           uid: `${item.id}-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
           menuItemId: item.id,
@@ -311,6 +359,7 @@ export function ProductModal({
             ? u.selectedToppings.slice(0, MAX_FREE_TOPPINGS)
             : [],
           removedIngredients: item.supportsToppings ? u.removedIngredients : [],
+          selectedProteins: swapped,
           note: isBurgerOrNuggets ? u.note.trim() : "",
           flavor: item.requiresFlavor ? u.selectedFlavor : "",
           withFries: item.supportsFries ? u.withFries : false,
@@ -330,6 +379,7 @@ export function ProductModal({
         quantity: simpleQuantity,
         freeToppings: [],
         removedIngredients: [],
+        selectedProteins: [],
         note: "",
         flavor: "",
         withFries: false,
@@ -354,6 +404,7 @@ export function ProductModal({
             quantity: 1,
             freeToppings: [],
             removedIngredients: [],
+            selectedProteins: [],
             note: "",
             flavor: chosenDrinkFlavor,
             withFries: false,
@@ -373,6 +424,7 @@ export function ProductModal({
           quantity: d.qty,
           freeToppings: [],
           removedIngredients: [],
+          selectedProteins: [],
           note: "",
           flavor: "",
           withFries: false,
@@ -452,7 +504,10 @@ export function ProductModal({
                         <button
                           key={idx}
                           type="button"
-                          onClick={() => setActiveUnitIdx(idx)}
+                          onClick={() => {
+                            setActiveUnitIdx(idx);
+                            setEditingProteinSlot(null);
+                          }}
                           className={`shrink-0 cursor-pointer rounded-[4px] border px-3 py-1.5 text-left transition-colors ${
                             active
                               ? "border-[#171717] bg-[#171717] text-white"
@@ -471,7 +526,7 @@ export function ProductModal({
                               active ? "text-[#E4E4E7]" : "text-[#6B6B6B]"
                             }`}
                           >
-                            {getUnitSummary(u)}
+                            {getUnitSummary(u, defaultProteins)}
                           </p>
                         </button>
                       );
@@ -597,8 +652,116 @@ export function ProductModal({
                 </div>
               )}
 
+              {/* Proteína(s) base de la hamburguesa con opción de cambio */}
+              {defaultProteins.length > 0 && (
+                <div className="opt-box">
+                  <div className="flex items-center justify-between border-b border-[#E3E3E6] bg-[#FAFAFA] px-3.5 py-2.5">
+                    <div>
+                      <h3 className="text-[13.5px] font-bold text-[#1F1F1F]">
+                        {defaultProteins.length === 1
+                          ? "Proteína base"
+                          : "Proteínas base"}
+                        {units.length > 1 ? ` · ${unitLabel} #${safeActiveIdx + 1}` : ""}
+                      </h3>
+                      <p className="text-[11.5px] text-[#6B6B6B]">
+                        {defaultProteins.length === 1
+                          ? "Viene incluida · cámbiala sin costo si deseas"
+                          : "Vienen incluidas · cambia una o varias si deseas"}
+                      </p>
+                    </div>
+                    <span className="rounded-[4px] bg-[#EAEAEF] px-2 py-0.5 text-[11px] font-bold text-[#303030]">
+                      Incluida
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-[#E3E3E6]">
+                    {defaultProteins.map((defaultProt, slotIdx) => {
+                      const currentProt =
+                        activeUnit.selectedProteins[slotIdx] ?? defaultProt;
+                      const isSwapped =
+                        currentProt.toLowerCase() !== defaultProt.toLowerCase();
+                      const isEditing = editingProteinSlot === slotIdx;
+
+                      const baseChoices = availableProteins.map((p) => p.name);
+                      const hasDefault = baseChoices.some(
+                        (n) => n.toLowerCase() === defaultProt.toLowerCase()
+                      );
+                      const slotChoices = hasDefault
+                        ? baseChoices
+                        : [defaultProt, ...baseChoices];
+
+                      return (
+                        <div key={slotIdx} className="px-3.5 py-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold text-[#6B6B6B]">
+                                {defaultProteins.length === 1
+                                  ? "Proteína"
+                                  : `Proteína ${slotIdx + 1}`}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[13.5px] font-bold text-[#1F1F1F]">
+                                  {currentProt}
+                                </span>
+                                {isSwapped && (
+                                  <span className="rounded-[3px] bg-[#E8A824]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#9A6507]">
+                                    Cambiada
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {slotChoices.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingProteinSlot((cur) =>
+                                    cur === slotIdx ? null : slotIdx
+                                  )
+                                }
+                                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                                  isEditing
+                                    ? "border-[#171717] bg-[#171717] text-[#E8A824]"
+                                    : "border-[#D4D4D8] bg-white text-[#303030] hover:border-[#171717]"
+                                }`}
+                              >
+                                <ArrowLeftRight className="h-3 w-3" />
+                                {isEditing ? "Listo" : "Cambiar"}
+                              </button>
+                            )}
+                          </div>
+
+                          {isEditing && (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[#F0F0F3] pt-2.5">
+                              {slotChoices.map((choice) => {
+                                const active =
+                                  choice.toLowerCase() === currentProt.toLowerCase();
+                                return (
+                                  <button
+                                    key={choice}
+                                    type="button"
+                                    onClick={() => selectProteinForSlot(slotIdx, choice)}
+                                    className={`cursor-pointer rounded-[4px] border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                                      active
+                                        ? "border-[#171717] bg-[#171717] text-[#E8A824]"
+                                        : "border-[#D4D4D8] bg-[#FAFAFA] text-[#303030] hover:border-[#171717]/45"
+                                    }`}
+                                  >
+                                    {choice}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* 1. Máximo 2 adicionales GRATIS */}
-              {item.supportsToppings && (
+              {item.supportsToppings && freeToppings.length > 0 && (
                 <div className="opt-box">
                   <div className="flex items-center justify-between border-b border-[#E3E3E6] bg-[#FAFAFA] px-3.5 py-2.5">
                     <div>

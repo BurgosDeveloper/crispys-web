@@ -36,6 +36,7 @@ const INITIAL_MENU = [
     badge: null,
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Carne de novillo"],
     sort_order: 10,
   },
   {
@@ -49,6 +50,7 @@ const INITIAL_MENU = [
     badge: "LA FAVORITA",
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Pollo crispy"],
     sort_order: 20,
   },
   {
@@ -62,6 +64,7 @@ const INITIAL_MENU = [
     badge: null,
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Pechuga a la plancha"],
     sort_order: 30,
   },
   {
@@ -75,6 +78,7 @@ const INITIAL_MENU = [
     badge: null,
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Chuleta ahumada"],
     sort_order: 40,
   },
   {
@@ -88,6 +92,7 @@ const INITIAL_MENU = [
     badge: null,
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Carne mechada"],
     sort_order: 50,
   },
   {
@@ -101,6 +106,7 @@ const INITIAL_MENU = [
     badge: "¡NEW!",
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Carne smash"],
     sort_order: 60,
   },
   {
@@ -114,6 +120,7 @@ const INITIAL_MENU = [
     badge: "¡NEW!",
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Carne smash"],
     sort_order: 70,
   },
 
@@ -129,6 +136,7 @@ const INITIAL_MENU = [
     badge: "DOBLE SABOR",
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Carne de novillo", "Pollo crispy"],
     sort_order: 80,
   },
   {
@@ -142,6 +150,7 @@ const INITIAL_MENU = [
     badge: "ESPECIAL",
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Pollo crispy", "Chuleta ahumada"],
     sort_order: 90,
   },
   {
@@ -155,6 +164,7 @@ const INITIAL_MENU = [
     badge: "TRIPLE",
     supports_toppings: true,
     supports_fries: true,
+    default_proteins: ["Carne de novillo", "Pollo crispy", "Chuleta ahumada"],
     sort_order: 100,
   },
 
@@ -179,7 +189,7 @@ const INITIAL_MENU = [
     category: "extras",
     description: "Porción adicional de tocineta crujiente para sumar a tu pedido.",
     price_eur: 1.0,
-    image_url: "item:extra-bacon",
+    image_url: "/images/menu/tocineta.png",
     badge: null,
     supports_toppings: false,
     supports_fries: false,
@@ -191,7 +201,7 @@ const INITIAL_MENU = [
     category: "extras",
     description: "Porción adicional de queso cheddar fundido.",
     price_eur: 1.0,
-    image_url: "/images/menu/DSC_1013.jpg",
+    image_url: "/images/menu/queso.png",
     badge: null,
     supports_toppings: false,
     supports_fries: false,
@@ -229,7 +239,7 @@ const INITIAL_MENU = [
     category: "drinks",
     description: "Botella personal bien fría de 350 ml.",
     price_eur: 1.0,
-    image_url: "drink:bottle-350",
+    image_url: "/images/menu/refresco-350ml.png",
     badge: null,
     supports_toppings: false,
     supports_fries: false,
@@ -266,7 +276,7 @@ const INITIAL_MENU = [
     category: "drinks",
     description: "Botella grande de 2 litros para compartir.",
     price_eur: 2.5,
-    image_url: "drink:bottle-2l",
+    image_url: "/images/menu/refresco-2lt.png",
     badge: "PARA COMPARTIR",
     supports_toppings: false,
     supports_fries: false,
@@ -279,7 +289,7 @@ const INITIAL_MENU = [
     category: "drinks",
     description: "Agua mineral bien fría.",
     price_eur: 1.0,
-    image_url: "drink:water",
+    image_url: "/images/menu/agua.png",
     badge: null,
     supports_toppings: false,
     supports_fries: false,
@@ -303,7 +313,7 @@ const INITIAL_MENU = [
     category: "drinks",
     description: "Refresco en lata bien frío.",
     price_eur: 1.5,
-    image_url: "drink:can",
+    image_url: "/images/menu/lata.png",
     badge: null,
     supports_toppings: false,
     supports_fries: false,
@@ -328,6 +338,7 @@ async function main() {
       supports_toppings BOOLEAN NOT NULL DEFAULT FALSE,
       supports_fries BOOLEAN NOT NULL DEFAULT FALSE,
       requires_flavor BOOLEAN NOT NULL DEFAULT FALSE,
+      default_proteins TEXT[] NOT NULL DEFAULT '{}',
       available BOOLEAN NOT NULL DEFAULT TRUE,
       sort_order INTEGER NOT NULL DEFAULT 0,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -360,6 +371,7 @@ async function main() {
       unit_price_eur NUMERIC(10, 2) NOT NULL,
       free_toppings TEXT[] NOT NULL DEFAULT '{}',
       removed_ingredients TEXT[] NOT NULL DEFAULT '{}',
+      selected_proteins TEXT[] NOT NULL DEFAULT '{}',
       note TEXT NOT NULL DEFAULT '',
       flavor VARCHAR(60) NOT NULL DEFAULT '',
       with_fries BOOLEAN NOT NULL DEFAULT FALSE,
@@ -422,6 +434,27 @@ async function main() {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS proteins (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(60) UNIQUE NOT NULL,
+      available BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS free_toppings (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(60) UNIQUE NOT NULL,
+      image_url TEXT NOT NULL DEFAULT '',
+      available BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id)`;
@@ -444,7 +477,7 @@ async function main() {
   for (const item of INITIAL_MENU) {
     await sql`
       INSERT INTO menu_items (
-        slug, name, category, description, price_eur, image_url, badge, supports_toppings, supports_fries, requires_flavor, available, sort_order
+        slug, name, category, description, price_eur, image_url, badge, supports_toppings, supports_fries, requires_flavor, default_proteins, available, sort_order
       ) VALUES (
         ${item.slug},
         ${item.name},
@@ -456,10 +489,42 @@ async function main() {
         ${item.supports_toppings},
         ${item.supports_fries},
         ${Boolean(item.requires_flavor)},
+        ${item.default_proteins ?? []},
         TRUE,
         ${item.sort_order}
       )
       ON CONFLICT (slug) DO NOTHING
+    `;
+  }
+
+  const initialProteins = [
+    ["Carne de novillo", 1],
+    ["Pollo crispy", 2],
+    ["Pechuga a la plancha", 3],
+    ["Chuleta ahumada", 4],
+    ["Carne mechada", 5],
+    ["Carne smash", 6],
+  ];
+  for (const [name, sortOrder] of initialProteins) {
+    await sql`
+      INSERT INTO proteins (name, available, sort_order)
+      VALUES (${name}, TRUE, ${sortOrder})
+      ON CONFLICT (name) DO NOTHING
+    `;
+  }
+
+  const initialToppings = [
+    ["Jalapeños picantes", "/images/menu/DSC_1024.jpg", 1],
+    ["Cebolla caramelizada", "/images/menu/DSC_1032.jpg", 2],
+    ["Sweet relish", "/images/menu/DSC_1023.jpg", 3],
+    ["Maíz", "/images/menu/DSC_1025.jpg", 4],
+    ["Pepinillos", "/images/menu/DSC_1029.jpg", 5],
+  ];
+  for (const [name, imageUrl, sortOrder] of initialToppings) {
+    await sql`
+      INSERT INTO free_toppings (name, image_url, available, sort_order)
+      VALUES (${name}, ${imageUrl}, TRUE, ${sortOrder})
+      ON CONFLICT (name) DO NOTHING
     `;
   }
 

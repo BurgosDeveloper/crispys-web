@@ -121,6 +121,7 @@ export function CheckoutDrawer({
             quantity: it.quantity,
             freeToppings: it.freeToppings,
             removedIngredients: it.removedIngredients,
+            selectedProteins: it.selectedProteins ?? [],
             note: it.note,
             flavor: it.flavor ?? "",
             withFries: it.withFries,
@@ -340,6 +341,14 @@ export function CheckoutDrawer({
                                       </span>
                                     ) : null}
                                   </p>
+                                  {item.selectedProteins && item.selectedProteins.length > 0 && (
+                                    <p className="mt-0.5 text-[11.5px] font-semibold text-[#B57A10]">
+                                      {item.selectedProteins.length === 1
+                                        ? "Proteína"
+                                        : "Proteínas"}
+                                      : {item.selectedProteins.join(", ")}
+                                    </p>
+                                  )}
                                   {item.freeToppings.length > 0 && (
                                     <p className="mt-0.5 text-[11.5px] text-[#157740]">
                                       Gratis: {item.freeToppings.join(", ")}

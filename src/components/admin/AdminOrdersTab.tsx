@@ -21,6 +21,7 @@ interface OrderRow {
     quantity: number;
     freeToppings: string[];
     removedIngredients?: string[];
+    selectedProteins?: string[];
     note?: string;
     flavor?: string;
     withFries: boolean;
@@ -255,6 +256,12 @@ export function AdminOrdersTab() {
                         {formatEurDecimals(item.lineTotalEur)}
                       </span>
                     </div>
+                    {item.selectedProteins && item.selectedProteins.length > 0 && (
+                      <p className="mt-0.5 text-[11px] font-semibold text-[#F2B93B]">
+                        {item.selectedProteins.length === 1 ? "Proteína" : "Proteínas"}:{" "}
+                        {item.selectedProteins.join(", ")}
+                      </p>
+                    )}
                     {item.freeToppings?.length > 0 && (
                       <p className="mt-0.5 text-[11px] text-[#7AE5A6]">
                         Gratis: {item.freeToppings.join(", ")}

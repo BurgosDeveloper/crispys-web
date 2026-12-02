@@ -18,11 +18,19 @@ export interface MenuItem {
   supportsToppings: boolean;
   supportsFries: boolean;
   requiresFlavor?: boolean;
+  defaultProteins?: string[];
   available: boolean;
   sortOrder: number;
 }
 
 export interface SodaFlavor {
+  id: number;
+  name: string;
+  available: boolean;
+  sortOrder?: number;
+}
+
+export interface ProteinOption {
   id: number;
   name: string;
   available: boolean;
@@ -40,9 +48,11 @@ export interface StoreSettings {
 }
 
 export interface FreeTopping {
-  id: string;
+  id: string | number;
   name: string;
   image: string;
+  available?: boolean;
+  sortOrder?: number;
 }
 
 export interface CartExtra {
@@ -63,6 +73,7 @@ export interface CartItem {
   quantity: number;
   freeToppings: string[];
   removedIngredients: string[];
+  selectedProteins?: string[];
   note: string;
   flavor?: string;
   withFries: boolean;

@@ -24,11 +24,11 @@ export function HeroShowcase({
       <header className="sticky top-0 z-30 border-b border-[#E3E3E6] bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
           <a href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#171717] p-1">
+            <div className="flex h-10 items-center justify-center rounded-[8px] bg-[#171717] px-2.5">
               <img
                 src="/images/brand/crispys-logo.png"
                 alt="Crispys"
-                className="h-full w-auto object-contain"
+                className="h-7 w-auto object-contain"
               />
             </div>
             <div className="flex items-center gap-2.5">
@@ -133,11 +133,11 @@ export function HeroShowcase({
               </button>
 
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-[8px] bg-[#171717] p-1.5">
+                <div className="flex h-11 items-center justify-center rounded-[8px] bg-[#171717] px-2.5">
                   <img
                     src="/images/brand/crispys-logo.png"
                     alt="Crispys"
-                    className="h-full w-auto object-contain"
+                    className="h-8 w-auto object-contain"
                   />
                 </div>
                 <div>
@@ -160,7 +160,7 @@ export function HeroShowcase({
                 <div className="rounded-[4px] border border-[#E3E3E6] p-3">
                   <p className="font-bold text-[#1F1F1F]">2. Escribe solo tu nombre</p>
                   <p className="mt-0.5 text-xs text-[#6B6B6B]">
-                    Elige Delivery o Retiro en local. Los datos de pago y costo del delivery te los enviamos por WhatsApp.
+                    Elige tu método de pago, revisa tu cuenta en 3 monedas y envíalo a WhatsApp.
                   </p>
                 </div>
               </div>

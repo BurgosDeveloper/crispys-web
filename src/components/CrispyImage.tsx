@@ -32,10 +32,20 @@ export function CrispyImage({
   }
 
   const finalSrc = getOptimizedImageUrl(src, width);
+  const isCutout =
+    src.startsWith("/images/menu/") && src.toLowerCase().endsWith(".png");
 
   return (
-    <div className={`relative overflow-hidden bg-[#FAFAFA] ${className}`}>
-      {!loaded && <div className="absolute inset-0 bg-[#F3F3F5]" />}
+    <div
+      className={`relative overflow-hidden ${
+        isCutout ? "bg-white" : "bg-[#FAFAFA]"
+      } ${className}`}
+    >
+      {!loaded && (
+        <div
+          className={`absolute inset-0 ${isCutout ? "bg-white" : "bg-[#F3F3F5]"}`}
+        />
+      )}
       <img
         src={finalSrc}
         alt={alt}
@@ -49,9 +59,9 @@ export function CrispyImage({
           }
           setLoaded(true);
         }}
-        className={`h-full w-full object-cover transition-opacity duration-300 ${
-          loaded ? "opacity-100" : "opacity-0"
-        }`}
+        className={`h-full w-full transition-opacity duration-300 ${
+          isCutout ? "object-contain p-2" : "object-cover"
+        } ${loaded ? "opacity-100" : "opacity-0"}`}
       />
     </div>
   );
