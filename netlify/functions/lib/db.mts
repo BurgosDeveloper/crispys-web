@@ -28,8 +28,48 @@ export async function ensureSchema() {
   return schemaPromise;
 }
 
+async function applyPngImageUpgrades(sql: ReturnType<typeof getSql>) {
+  const pngUpgrades = [
+    ["extra-queso-cheddar", "/images/menu/queso.png", "/images/menu/DSC_1013.jpg"],
+    ["extra-tocineta", "/images/menu/tocineta.png", "item:extra-bacon"],
+    ["refresco-350ml", "/images/menu/refresco-350ml.png", "drink:bottle-350"],
+    ["refresco-2lt", "/images/menu/refresco-2lt.png", "drink:bottle-2l"],
+    ["agua-mineral", "/images/menu/agua.png", "drink:water"],
+    ["lata", "/images/menu/lata.png", "drink:can"],
+  ] as const;
+
+  for (const [slug, newUrl, oldUrl] of pngUpgrades) {
+    await sql`
+      UPDATE menu_items
+      SET image_url = ${newUrl}, updated_at = NOW()
+      WHERE slug = ${slug} AND image_url = ${oldUrl}
+    `;
+  }
+}
+
 async function runMigrations() {
   const sql = getSql();
+
+  const schemaCheck = await sql`
+    SELECT
+      to_regclass('public.free_toppings') IS NOT NULL AS has_toppings,
+      to_regclass('public.proteins') IS NOT NULL AS has_proteins,
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'order_items'
+          AND column_name = 'selected_proteins'
+      ) AS has_selected_proteins
+  `;
+
+  if (
+    schemaCheck[0]?.has_toppings &&
+    schemaCheck[0]?.has_proteins &&
+    schemaCheck[0]?.has_selected_proteins
+  ) {
+    await applyPngImageUpgrades(sql);
+    return;
+  }
 
   await sql`
     CREATE TABLE IF NOT EXISTS menu_items (
@@ -242,6 +282,8 @@ async function runMigrations() {
     )
     ON CONFLICT (id) DO NOTHING
   `;
+
+  await applyPngImageUpgrades(sql);
 }
 
 export const FREE_TOPPINGS = [
