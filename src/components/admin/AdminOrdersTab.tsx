@@ -8,7 +8,7 @@ interface OrderRow {
   id: number;
   orderCode: string;
   customerName: string;
-  deliveryType: "delivery" | "pickup";
+  deliveryType: "delivery" | "pickup" | "dine_in";
   paymentMethod?: PaymentMethod;
   status: "enviado" | "en_preparacion" | "completado" | "cancelado";
   totalEur: number;
@@ -29,6 +29,12 @@ interface OrderRow {
     lineTotalEur: number;
   }>;
 }
+
+const SERVICE_LABELS: Record<OrderRow["deliveryType"], string> = {
+  delivery: "Delivery",
+  pickup: "Pickup",
+  dine_in: "Comer en local",
+};
 
 const STATUS_LABELS: Record<OrderRow["status"], { label: string; style: string }> = {
   enviado: {
@@ -90,7 +96,7 @@ export function AdminOrdersTab() {
     const rows = orders.map((o) => [
       o.orderCode,
       `"${o.customerName.replace(/"/g, '""')}"`,
-      o.deliveryType === "delivery" ? "Delivery" : "Retiro en local",
+      SERVICE_LABELS[o.deliveryType] ?? o.deliveryType,
       getPaymentMethodInfo(o.paymentMethod ?? "efectivo").label,
       STATUS_LABELS[o.status].label,
       o.totalEur.toFixed(2),
@@ -198,9 +204,7 @@ export function AdminOrdersTab() {
                       {order.orderCode}
                     </span>
                     <span className="clay-chip rounded-full px-2.5 py-0.5 text-[11px] text-[#C9C3B8]">
-                      {order.deliveryType === "delivery"
-                        ? "Delivery"
-                        : "Retiro en local"}
+                      {SERVICE_LABELS[order.deliveryType] ?? order.deliveryType}
                     </span>
                     <span className="clay-chip rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#7AE5A6]">
                       {getPaymentMethodInfo(order.paymentMethod ?? "efectivo").shortLabel}

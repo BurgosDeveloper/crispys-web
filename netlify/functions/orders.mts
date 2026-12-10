@@ -19,7 +19,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 
 const OrderSchema = z.object({
   customerName: z.string().min(2).max(60),
-  deliveryType: z.enum(["delivery", "pickup"]),
+  deliveryType: z.enum(["delivery", "pickup", "dine_in"]),
   paymentMethod: z.enum([
     "pago_movil",
     "binance",
@@ -347,41 +347,40 @@ export default async (req: Request, context: Context) => {
     const suffix = Math.random().toString(36).slice(2, 5).toUpperCase();
     const orderCode = `CRP-${Date.now().toString().slice(-4)}${suffix}`;
 
-    const linesText: string[] = [
-      `*PEDIDO CRISPYS* · #${orderCode}`,
-      `*Cliente:* ${cleanName}`,
-      `*Entrega:* ${deliveryType === "delivery" ? "Delivery" : "Retiro en local"}`,
-      `*Pago:* ${PAYMENT_LABELS[paymentMethod]}`,
-      "",
-      "*Productos:*",
-    ];
+    const SERVICE_DISPLAY: Record<string, string> = {
+      delivery: "🛵 *Servicio:* Delivery",
+      pickup: "🛍️ *Servicio:* Pickup",
+      dine_in: "🍽️ *Servicio:* Para comer en el lugar",
+    };
+
+    const linesText: string[] = ["🍔 *Mi pedido es:*", ""];
 
     for (const line of builtLines) {
       const flavorLabel = line.flavor ? ` - ${line.flavor}` : "";
       linesText.push(
-        `${line.quantity}x *${line.itemName}${flavorLabel}* (${formatEur(line.lineTotalEur)})`
+        `• ${line.quantity}x *${line.itemName}${flavorLabel}* (${formatEur(line.lineTotalEur)})`
       );
       const details: string[] = [];
       if (line.selectedProteins.length > 0) {
         const label = line.selectedProteins.length === 1 ? "Proteína" : "Proteínas";
-        details.push(`  - ${label}: ${line.selectedProteins.join(", ")}`);
+        details.push(`  ↳ ${label}: ${line.selectedProteins.join(", ")}`);
       }
       if (line.freeToppings.length > 0) {
-        details.push(`  - Gratis: ${line.freeToppings.join(", ")}`);
+        details.push(`  ↳ Gratis: ${line.freeToppings.join(", ")}`);
       }
       if (line.removedIngredients.length > 0) {
-        details.push(`  - Quitar: ${line.removedIngredients.join(", ")}`);
+        details.push(`  ↳ Quitar: ${line.removedIngredients.join(", ")}`);
       }
       if (line.withFries) {
-        details.push(`  - Con papas fritas (+${formatEur(line.friesPriceEur)})`);
+        details.push(`  ↳ + Papas fritas (${formatEur(line.friesPriceEur)})`);
       }
       for (const ex of line.extras) {
         details.push(
-          `  - Extra: ${ex.quantity}x ${ex.name} (+${formatEur(ex.priceEur * ex.quantity)})`
+          `  ↳ + ${ex.quantity}x ${ex.name} (${formatEur(ex.priceEur * ex.quantity)})`
         );
       }
       if (line.note) {
-        details.push(`  - Nota: ${line.note}`);
+        details.push(`  ↳ Nota: ${line.note}`);
       }
       if (details.length > 0) {
         linesText.push(...details, "");
@@ -391,19 +390,21 @@ export default async (req: Request, context: Context) => {
     if (linesText[linesText.length - 1] !== "") {
       linesText.push("");
     }
-    linesText.push("*Total:*");
-    linesText.push(`• ${formatEur(orderTotalEur)}`);
-    linesText.push(`• ${formatBs(orderTotalBs)}`);
-    linesText.push(`• ${formatCop(orderTotalCop)}`);
+    linesText.push(
+      `💰 *Total:* ${formatEur(orderTotalEur)} | ${formatBs(orderTotalBs)} | ${formatCop(orderTotalCop)}`
+    );
+    linesText.push(`💳 *Pago:* ${PAYMENT_LABELS[paymentMethod]}`);
+    linesText.push(SERVICE_DISPLAY[deliveryType]);
+    linesText.push(`👤 *Nombre:* ${cleanName}`);
 
     if (deliveryType === "delivery" || paymentMethod !== "efectivo") {
       linesText.push("");
     }
     if (deliveryType === "delivery") {
-      linesText.push("📍 Envío mi ubicación ahora.");
+      linesText.push("📍 Envío mi ubicación.");
     }
     if (paymentMethod !== "efectivo") {
-      linesText.push("📸 Envío mi comprobante por aquí.");
+      linesText.push("📸 Envío mi comprobante.");
     }
 
     const whatsappMessage = linesText.join("\n");

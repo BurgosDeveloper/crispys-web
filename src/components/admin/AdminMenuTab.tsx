@@ -41,6 +41,8 @@ const AVAILABLE_PHOTOS = [
   "/images/menu/DSC_1035.jpg",
   "/images/menu/DSC_1040.jpg",
   "/images/menu/DSC_1068.jpg",
+  "/images/menu/supersmash.jpg",
+  "/images/menu/tasty.jpg",
   "/images/menu/queso.png",
   "/images/menu/tocineta.png",
   "/images/menu/refresco-350ml.png",

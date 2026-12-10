@@ -221,10 +221,10 @@ export function AdminMetricsTab() {
             {/* Delivery vs Retiro */}
             <div className="clay-glass-card rounded-3xl p-5 lg:col-span-4">
               <h3 className="font-display text-base font-bold text-[#F4F1EA]">
-                Delivery vs Retiro
+                Tipo de servicio
               </h3>
               <p className="mb-4 text-xs text-[#C9C3B8]">
-                Cómo prefieren recibir su pedido
+                Delivery, Pickup o para comer en el local
               </p>
               {data.entregaDistribucion.length === 0 ? (
                 <p className="py-16 text-center text-sm text-[#C9C3B8]">

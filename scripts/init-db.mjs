@@ -102,7 +102,7 @@ const INITIAL_MENU = [
     description:
       "Doble smash de carne, doble tocineta, doble queso, pepinillos y salsa smash.",
     price_eur: 7.0,
-    image_url: "item:burger-new",
+    image_url: "/images/menu/supersmash.jpg",
     badge: "¡NEW!",
     supports_toppings: true,
     supports_fries: true,
@@ -116,7 +116,7 @@ const INITIAL_MENU = [
     description:
       "Doble smash de carne, doble queso, tocineta, lechuga, tomate, cebolla y salsa tasty.",
     price_eur: 7.0,
-    image_url: "item:burger-new",
+    image_url: "/images/menu/tasty.jpg",
     badge: "¡NEW!",
     supports_toppings: true,
     supports_fries: true,

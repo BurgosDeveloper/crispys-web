@@ -36,6 +36,8 @@ async function applyPngImageUpgrades(sql: ReturnType<typeof getSql>) {
     ["refresco-2lt", "/images/menu/refresco-2lt.png", "drink:bottle-2l"],
     ["agua-mineral", "/images/menu/agua.png", "drink:water"],
     ["lata", "/images/menu/lata.png", "drink:can"],
+    ["super-smash", "/images/menu/supersmash.jpg", "item:burger-new"],
+    ["tasty", "/images/menu/tasty.jpg", "item:burger-new"],
   ] as const;
 
   for (const [slug, newUrl, oldUrl] of pngUpgrades) {

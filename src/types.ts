@@ -81,7 +81,7 @@ export interface CartItem {
   extras: CartExtra[];
 }
 
-export type DeliveryType = "delivery" | "pickup";
+export type DeliveryType = "delivery" | "pickup" | "dine_in";
 
 export type PaymentMethod =
   | "pago_movil"

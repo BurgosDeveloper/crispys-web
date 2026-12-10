@@ -70,7 +70,7 @@ export function PickupReadyBanner() {
         <div className="min-w-0 flex-1">
           <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#1E9B56]/15 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-[#157740] uppercase">
             <Store className="h-3 w-3" />
-            Retiro en el local
+            Pickup · Retiro en local
           </span>
           <p className="mt-1 text-xs font-bold text-[#1F1F1F] sm:text-[13px]">
             Pasa a retirarlo recién hecho

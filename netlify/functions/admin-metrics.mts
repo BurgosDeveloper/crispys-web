@@ -200,7 +200,12 @@ export default async (req: Request) => {
         pedidos: Number(r.pedidos),
       })),
       entregaDistribucion: deliveryRows.map((r) => ({
-        tipo: r.tipo === "delivery" ? "Delivery" : "Retiro en local",
+        tipo:
+          r.tipo === "delivery"
+            ? "Delivery"
+            : r.tipo === "dine_in"
+              ? "Comer en local"
+              : "Pickup",
         cantidad: Number(r.cantidad),
         ventas: Number(r.ventas),
       })),

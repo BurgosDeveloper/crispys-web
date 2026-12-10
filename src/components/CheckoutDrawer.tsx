@@ -9,6 +9,7 @@ import {
   Plus,
   Store,
   User,
+  UtensilsCrossed,
   X,
 } from "lucide-react";
 import type {
@@ -31,6 +32,7 @@ import { PAYMENT_METHODS, getPaymentMethodInfo } from "../utils/payments";
 import { getDeviceType, getSessionId } from "../utils/tracking";
 import { CrispyImage } from "./CrispyImage";
 import { DeliveryLocationBanner } from "./DeliveryLocationBanner";
+import { DineInBanner } from "./DineInBanner";
 import { PaymentDetailsCard } from "./PaymentDetailsCard";
 import { PickupReadyBanner } from "./PickupReadyBanner";
 
@@ -256,8 +258,10 @@ export function CheckoutDrawer({
                 <div className="text-left">
                   {deliveryType === "delivery" ? (
                     <DeliveryLocationBanner />
-                  ) : (
+                  ) : deliveryType === "pickup" ? (
                     <PickupReadyBanner />
+                  ) : (
+                    <DineInBanner />
                   )}
                 </div>
 
@@ -539,35 +543,47 @@ export function CheckoutDrawer({
                   </div>
                 </div>
 
-                {/* Tipo de entrega */}
+                {/* Tipo de servicio */}
                 <div>
                   <p className="mb-1.5 text-xs font-bold text-[#1F1F1F]">
-                    ¿Cómo quieres recibirlo?
+                    ¿Cómo quieres tu pedido?
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setDeliveryType("delivery")}
-                      className={`flex cursor-pointer items-center justify-center gap-2 rounded-[4px] border py-2.5 text-xs font-bold transition-colors ${
+                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border py-2.5 text-xs font-bold transition-colors ${
                         deliveryType === "delivery"
                           ? "border-[#171717] bg-[#171717] text-[#E8A824]"
                           : "border-[#D4D4D8] bg-white text-[#303030] hover:bg-[#FAFAFA]"
                       }`}
                     >
-                      <MapPin className="h-3.5 w-3.5" />
-                      Delivery
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span>Delivery</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeliveryType("pickup")}
-                      className={`flex cursor-pointer items-center justify-center gap-2 rounded-[4px] border py-2.5 text-xs font-bold transition-colors ${
+                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border py-2.5 text-xs font-bold transition-colors ${
                         deliveryType === "pickup"
                           ? "border-[#171717] bg-[#171717] text-[#E8A824]"
                           : "border-[#D4D4D8] bg-white text-[#303030] hover:bg-[#FAFAFA]"
                       }`}
                     >
-                      <Store className="h-3.5 w-3.5" />
-                      Retiro en local
+                      <Store className="h-3.5 w-3.5 shrink-0" />
+                      <span>Pickup</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryType("dine_in")}
+                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border py-2.5 text-xs font-bold transition-colors ${
+                        deliveryType === "dine_in"
+                          ? "border-[#171717] bg-[#171717] text-[#E8A824]"
+                          : "border-[#D4D4D8] bg-white text-[#303030] hover:bg-[#FAFAFA]"
+                      }`}
+                    >
+                      <UtensilsCrossed className="h-3.5 w-3.5 shrink-0" />
+                      <span>Comer aquí</span>
                     </button>
                   </div>
                 </div>
@@ -575,8 +591,10 @@ export function CheckoutDrawer({
                 <AnimatePresence mode="wait">
                   {deliveryType === "delivery" ? (
                     <DeliveryLocationBanner key="delivery-banner" />
-                  ) : (
+                  ) : deliveryType === "pickup" ? (
                     <PickupReadyBanner key="pickup-banner" />
+                  ) : (
+                    <DineInBanner key="dinein-banner" />
                   )}
                 </AnimatePresence>
 
