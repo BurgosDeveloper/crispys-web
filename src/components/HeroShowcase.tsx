@@ -21,7 +21,7 @@ export function HeroShowcase({
   return (
     <>
       {/* Header sticky blanco sobrio estilo Rollo */}
-      <header className="sticky top-0 z-30 border-b border-[#E3E3E6] bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#E3E3E6] bg-white/98">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 sm:px-6">
           <a href="/" className="flex items-center gap-3">
             <div className="flex h-10 items-center justify-center rounded-[8px] bg-[#171717] px-2.5">
@@ -114,7 +114,7 @@ export function HeroShowcase({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setInfoOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.97, y: 8 }}

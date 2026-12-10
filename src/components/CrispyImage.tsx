@@ -24,7 +24,8 @@ export function CrispyImage({
   className = "",
   eager = false,
 }: CrispyImageProps) {
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(eager);
+  const resolved = loaded || eager;
 
   if (src.startsWith("drink:") || src.startsWith("item:")) {
     const kind = src.replace(/^(drink|item):/, "");
@@ -41,7 +42,7 @@ export function CrispyImage({
         isCutout ? "bg-white" : "bg-[#FAFAFA]"
       } ${className}`}
     >
-      {!loaded && (
+      {!resolved && (
         <div
           className={`absolute inset-0 ${isCutout ? "bg-white" : "bg-[#F3F3F5]"}`}
         />
@@ -59,9 +60,11 @@ export function CrispyImage({
           }
           setLoaded(true);
         }}
-        className={`h-full w-full transition-opacity duration-300 ${
+        className={`h-full w-full ${
+          eager ? "" : "transition-opacity duration-200"
+        } ${
           isCutout ? "object-contain p-2" : "object-cover"
-        } ${loaded ? "opacity-100" : "opacity-0"}`}
+        } ${resolved ? "opacity-100" : "opacity-0"}`}
       />
     </div>
   );

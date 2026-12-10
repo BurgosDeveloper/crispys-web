@@ -1,15 +1,9 @@
-import { motion } from "framer-motion";
+import { memo } from "react";
 import { Sparkles, UtensilsCrossed } from "lucide-react";
 
-export function DineInBanner() {
+export const DineInBanner = memo(function DineInBanner() {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.22 }}
-      className="relative overflow-hidden rounded-[6px] border border-[#E8A824]/45 bg-[#FFFDF7] p-3.5 text-[#1F1F1F]"
-    >
+    <div className="animate-fade-slide-in relative overflow-hidden rounded-[6px] border border-[#E8A824]/45 bg-[#FFFDF7] p-3.5 text-[#1F1F1F]">
       <div className="flex items-start gap-3">
         <div className="relative flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-[#E3E3E6] bg-[#171717]">
           <svg
@@ -19,17 +13,17 @@ export function DineInBanner() {
             aria-hidden="true"
           >
             {[46, 60, 74].map((x, idx) => (
-              <motion.path
+              <path
                 key={x}
                 d={`M${x} 30 C ${x - 3} 23, ${x + 3} 18, ${x} 12`}
                 stroke="#E8A824"
                 strokeWidth="2.2"
                 strokeLinecap="round"
-                animate={{ y: [2, -3, 2], opacity: [0.35, 0.95, 0.35] }}
-                transition={{ duration: 1.7, delay: idx * 0.3, repeat: Infinity }}
+                className="animate-steam-rise"
+                style={{ animationDelay: `${idx * 0.3}s` }}
               />
             ))}
-            <motion.ellipse
+            <ellipse
               cx="60"
               cy="60"
               rx="30"
@@ -37,19 +31,18 @@ export function DineInBanner() {
               fill="#262629"
               stroke="#E8A824"
               strokeWidth="2"
-              animate={{ scale: [0.98, 1.03, 0.98] }}
-              transition={{ duration: 2, repeat: Infinity }}
-              style={{ transformOrigin: "60px 60px" }}
             />
-            <path
-              d="M42 54C42 43 78 43 78 54"
-              fill="#E8A824"
-              fillOpacity="0.24"
-              stroke="#FFFFFF"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <circle cx="60" cy="40" r="3" fill="#E8A824" />
+            <g className="animate-gentle-float">
+              <path
+                d="M42 54C42 43 78 43 78 54"
+                fill="#E8A824"
+                fillOpacity="0.24"
+                stroke="#FFFFFF"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <circle cx="60" cy="40" r="3" fill="#E8A824" />
+            </g>
           </svg>
         </div>
 
@@ -70,6 +63,6 @@ export function DineInBanner() {
           </p>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
-}
+});

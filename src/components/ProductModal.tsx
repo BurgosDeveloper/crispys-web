@@ -152,6 +152,15 @@ export function ProductModal({
     return getRemovableIngredients(item.description);
   }, [item]);
 
+  useEffect(() => {
+    if (!item) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [item]);
+
   if (!item) return null;
 
   const isBurgerOrNuggets =
@@ -451,12 +460,12 @@ export function ProductModal({
       >
         <motion.div
           key="product-dialog"
-          initial={{ y: 40, opacity: 0 }}
+          initial={{ y: 24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 40, opacity: 0 }}
-          transition={{ duration: 0.22 }}
+          exit={{ y: 24, opacity: 0 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           onClick={(e) => e.stopPropagation()}
-          className="relative flex max-h-[92vh] w-full max-w-[980px] flex-col overflow-hidden rounded-t-[10px] bg-white text-[#1F1F1F] shadow-2xl sm:grid sm:max-h-[88vh] sm:grid-cols-12 sm:rounded-[8px]"
+          className="relative flex max-h-[92vh] w-full max-w-[980px] flex-col overflow-hidden rounded-t-[10px] bg-white text-[#1F1F1F] shadow-2xl will-change-transform sm:grid sm:max-h-[88vh] sm:grid-cols-12 sm:rounded-[8px]"
         >
           {/* Botón cerrar arriba derecha */}
           <button
@@ -480,7 +489,7 @@ export function ProductModal({
 
           {/* Columna derecha: Información + opciones + barra inferior */}
           <div className="flex min-h-0 flex-1 flex-col sm:col-span-7">
-            <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
+            <div ref={scrollRef} className="drawer-scroll-layer flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
               {/* Switcher por unidad para 2+ burgers/nuggets */}
               {isBurgerOrNuggets && units.length > 1 && (
                 <div className="sticky top-0 z-20 -mx-5 -mt-5 mb-4 border-b border-[#E3E3E6] bg-[#FAFAFA] px-5 py-3 sm:-mx-6 sm:-mt-6 sm:px-6">

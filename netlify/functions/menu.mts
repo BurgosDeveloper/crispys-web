@@ -90,13 +90,20 @@ export default async (req: Request) => {
 
     const freeToppings = dbToppings.length > 0 ? dbToppings : FREE_TOPPINGS;
 
-    return jsonResponse({
-      items,
-      settings,
-      freeToppings,
-      proteins,
-      sodaFlavors,
-    });
+    return jsonResponse(
+      {
+        items,
+        settings,
+        freeToppings,
+        proteins,
+        sodaFlavors,
+      },
+      200,
+      {
+        "Cache-Control": "public, max-age=10, stale-while-revalidate=60",
+        "Netlify-CDN-Cache-Control": "public, s-maxage=15, stale-while-revalidate=120",
+      }
+    );
   } catch (err) {
     console.error("Error cargando menú:", err);
     return jsonResponse(

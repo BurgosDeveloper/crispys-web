@@ -52,21 +52,48 @@ const SECTION_ORDER: Array<Exclude<CategoryKey, "all">> = [
   "drinks",
 ];
 
+const MENU_CACHE_KEY = "crispys_menu_v1";
+
+function readCachedMenu(): {
+  items?: MenuItem[];
+  freeToppings?: FreeTopping[];
+  proteins?: ProteinOption[];
+  sodaFlavors?: SodaFlavor[];
+  settings?: StoreSettings;
+} | null {
+  try {
+    const raw = sessionStorage.getItem(MENU_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export function HomePage() {
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [freeToppings, setFreeToppings] = useState<FreeTopping[]>([]);
-  const [proteins, setProteins] = useState<ProteinOption[]>([]);
-  const [sodaFlavors, setSodaFlavors] = useState<SodaFlavor[]>([]);
-  const [settings, setSettings] = useState<StoreSettings>({
-    storeOpen: true,
-    closedMessage: "",
-    whatsappNumber: "584247233577",
-    friesServicePrice: 2,
-    announcementText: "2 adicionales gratis en todas tus hamburguesas",
-    rateBsEur: 60,
-    rateCopEur: 4500,
-  });
-  const [loading, setLoading] = useState(true);
+  const initialCache = useMemo(() => readCachedMenu(), []);
+  const [items, setItems] = useState<MenuItem[]>(initialCache?.items ?? []);
+  const [freeToppings, setFreeToppings] = useState<FreeTopping[]>(
+    initialCache?.freeToppings ?? []
+  );
+  const [proteins, setProteins] = useState<ProteinOption[]>(
+    initialCache?.proteins ?? []
+  );
+  const [sodaFlavors, setSodaFlavors] = useState<SodaFlavor[]>(
+    initialCache?.sodaFlavors ?? []
+  );
+  const [settings, setSettings] = useState<StoreSettings>(
+    initialCache?.settings ?? {
+      storeOpen: true,
+      closedMessage: "",
+      whatsappNumber: "584247233577",
+      friesServicePrice: 2,
+      announcementText: "2 adicionales gratis en todas tus hamburguesas",
+      rateBsEur: 60,
+      rateCopEur: 4500,
+    }
+  );
+  const [loading, setLoading] = useState(!initialCache?.items?.length);
   const [loadError, setLoadError] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryKey>("all");
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
@@ -88,12 +115,19 @@ export function HomePage() {
         setProteins(data.proteins ?? []);
         setSodaFlavors(data.sodaFlavors ?? []);
         if (data.settings) setSettings(data.settings);
+        try {
+          sessionStorage.setItem(MENU_CACHE_KEY, JSON.stringify(data));
+        } catch {
+          // ignorar cuota
+        }
       })
       .catch(() => {
-        setLoadError("No pudimos mostrar el menú ahora. Recarga la página.");
+        if (!initialCache?.items?.length) {
+          setLoadError("No pudimos mostrar el menú ahora. Recarga la página.");
+        }
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [initialCache]);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -74,13 +74,19 @@ export function CheckoutDrawer({
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const { count, totalEur, totalBs, totalCop } = getCartMultiTotals(
-    items,
-    rateBsEur,
-    rateCopEur
+  const { count, totalEur, totalBs, totalCop } = useMemo(
+    () => getCartMultiTotals(items, rateBsEur, rateCopEur),
+    [items, rateBsEur, rateCopEur]
   );
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
   const handleClose = () => {
     if (confirmation) {
@@ -166,23 +172,25 @@ export function CheckoutDrawer({
 
   return (
     <AnimatePresence>
-      <motion.div
-        key="checkout-backdrop"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={handleClose}
-        className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[1px]"
-      >
-        <motion.aside
-          key="checkout-panel"
-          initial={{ x: "100%" }}
-          animate={{ x: 0 }}
-          exit={{ x: "100%" }}
-          transition={{ type: "spring", stiffness: 360, damping: 36 }}
-          onClick={(e) => e.stopPropagation()}
-          className="flex h-full w-full max-w-[460px] flex-col bg-white text-[#1F1F1F] shadow-2xl"
+      {open && (
+        <motion.div
+          key="checkout-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+          onClick={handleClose}
+          className="fixed inset-0 z-50 flex justify-end bg-black/50"
         >
+          <motion.aside
+            key="checkout-panel"
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-full max-w-[460px] flex-col bg-white text-[#1F1F1F] shadow-2xl will-change-transform"
+          >
           {/* Cabecera limpia */}
           <div className="flex items-center justify-between border-b border-[#E3E3E6] px-5 py-4">
             <div>
@@ -206,7 +214,7 @@ export function CheckoutDrawer({
           </div>
 
           {/* Cuerpo */}
-          <div className="flex-1 overflow-y-auto px-5 py-4">
+          <div className="drawer-scroll-layer flex-1 overflow-y-auto px-5 py-4">
             {confirmation ? (
               <div className="space-y-4 text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#1E9B56]/15 text-[#1E9B56]">
@@ -588,15 +596,13 @@ export function CheckoutDrawer({
                   </div>
                 </div>
 
-                <AnimatePresence mode="wait">
-                  {deliveryType === "delivery" ? (
-                    <DeliveryLocationBanner key="delivery-banner" />
-                  ) : deliveryType === "pickup" ? (
-                    <PickupReadyBanner key="pickup-banner" />
-                  ) : (
-                    <DineInBanner key="dinein-banner" />
-                  )}
-                </AnimatePresence>
+                {deliveryType === "delivery" ? (
+                  <DeliveryLocationBanner />
+                ) : deliveryType === "pickup" ? (
+                  <PickupReadyBanner />
+                ) : (
+                  <DineInBanner />
+                )}
 
                 {errorMsg && (
                   <p className="rounded-[4px] border border-[#CF1818]/30 bg-[#CF1818]/8 px-3 py-2 text-xs font-semibold text-[#CF1818]">
@@ -640,8 +646,9 @@ export function CheckoutDrawer({
               </button>
             </div>
           )}
-        </motion.aside>
-      </motion.div>
+          </motion.aside>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
 }

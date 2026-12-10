@@ -1,15 +1,9 @@
-import { motion } from "framer-motion";
+import { memo } from "react";
 import { CheckCircle2, Clock, Store } from "lucide-react";
 
-export function PickupReadyBanner() {
+export const PickupReadyBanner = memo(function PickupReadyBanner() {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.22 }}
-      className="relative overflow-hidden rounded-[6px] border border-[#1E9B56]/40 bg-[#F4FBF7] p-3.5 text-[#1F1F1F]"
-    >
+    <div className="animate-fade-slide-in relative overflow-hidden rounded-[6px] border border-[#1E9B56]/40 bg-[#F4FBF7] p-3.5 text-[#1F1F1F]">
       <div className="flex items-start gap-3">
         <div className="relative flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-[#E3E3E6] bg-[#171717]">
           <svg
@@ -19,14 +13,14 @@ export function PickupReadyBanner() {
             aria-hidden="true"
           >
             {[46, 60, 74].map((x, idx) => (
-              <motion.path
+              <path
                 key={x}
                 d={`M${x} 28 C ${x - 3} 21, ${x + 3} 16, ${x} 10`}
                 stroke="#E8A824"
                 strokeWidth="2.2"
                 strokeLinecap="round"
-                animate={{ y: [2, -3, 2], opacity: [0.35, 0.95, 0.35] }}
-                transition={{ duration: 1.7, delay: idx * 0.3, repeat: Infinity }}
+                className="animate-steam-rise"
+                style={{ animationDelay: `${idx * 0.3}s` }}
               />
             ))}
             <rect
@@ -45,7 +39,7 @@ export function PickupReadyBanner() {
               strokeWidth="2"
               strokeLinecap="round"
             />
-            <motion.circle
+            <circle
               cx="60"
               cy="54"
               r="9"
@@ -53,9 +47,6 @@ export function PickupReadyBanner() {
               fillOpacity="0.3"
               stroke="#25AF63"
               strokeWidth="1.8"
-              animate={{ scale: [0.95, 1.08, 0.95] }}
-              transition={{ duration: 1.8, repeat: Infinity }}
-              style={{ transformOrigin: "60px 54px" }}
             />
             <path
               d="M56 54L59 57L65 51"
@@ -78,19 +69,18 @@ export function PickupReadyBanner() {
           <p className="mt-0.5 text-[11.5px] leading-snug text-[#6B6B6B]">
             Te avisamos por WhatsApp apenas salga de la plancha. Sin costo de entrega.
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold text-[#303030]">
-            <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#E3E3E6] bg-white px-2 py-0.5">
-              <Clock className="h-2.5 w-2.5 text-[#E8A824]" />
-              1. Preparamos
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] font-semibold text-[#157740]">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              Caliente al instante
             </span>
-            <span>→</span>
-            <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#1E9B56]/40 bg-white px-2 py-0.5">
-              <CheckCircle2 className="h-2.5 w-2.5 text-[#1E9B56]" />
-              2. Retiras caliente
+            <span className="inline-flex items-center gap-1">
+              <CheckCircle2 className="h-3 w-3" />
+              Sin costo adicional
             </span>
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
-}
+});
