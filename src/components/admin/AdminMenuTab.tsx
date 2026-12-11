@@ -50,10 +50,6 @@ const AVAILABLE_PHOTOS = [
   "/images/menu/agua.png",
   "/images/menu/lata.png",
   "item:burger-new",
-  "item:extra-protein",
-  "drink:nestea",
-  "drink:beer",
-  "drink:slush",
 ];
 
 interface DraftItem {

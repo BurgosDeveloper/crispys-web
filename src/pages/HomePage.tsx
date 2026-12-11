@@ -40,7 +40,7 @@ const SECTION_META: Record<
   },
   drinks: {
     title: "Bebidas Frías",
-    subtitle: "Refrescos, Nestea, cerveza, agua y granizados para acompañar.",
+    subtitle: "Refrescos y agua bien fríos para acompañar.",
   },
 };
 
@@ -52,7 +52,7 @@ const SECTION_ORDER: Array<Exclude<CategoryKey, "all">> = [
   "drinks",
 ];
 
-const MENU_CACHE_KEY = "crispys_menu_v1";
+const MENU_CACHE_KEY = "crispys_menu_v2";
 
 function readCachedMenu(): {
   items?: MenuItem[];
