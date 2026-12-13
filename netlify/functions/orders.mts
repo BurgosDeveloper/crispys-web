@@ -19,6 +19,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 
 const OrderSchema = z.object({
   customerName: z.string().min(2).max(60),
+  customerAddress: z.string().max(180).optional().default(""),
   deliveryType: z.enum(["delivery", "pickup", "dine_in"]),
   paymentMethod: z.enum([
     "pago_movil",
@@ -103,14 +104,27 @@ export default async (req: Request, context: Context) => {
       );
     }
 
-    const { customerName, deliveryType, paymentMethod, items, sessionId, deviceType } =
-      parsed.data;
+    const {
+      customerName,
+      customerAddress,
+      deliveryType,
+      paymentMethod,
+      items,
+      sessionId,
+      deviceType,
+    } = parsed.data;
     const cleanName = sanitizeText(customerName, 60);
     if (cleanName.length < 2) {
       return jsonResponse(
         { error: "Escribe tu nombre para saber a quién entregarle." },
         400
       );
+    }
+
+    const cleanAddress =
+      deliveryType === "dine_in" ? "" : sanitizeText(customerAddress, 180);
+    if (deliveryType !== "dine_in" && cleanAddress.length < 3) {
+      return jsonResponse({ error: "Escribe tu dirección." }, 400);
     }
 
     const settingsRows = await sql`
@@ -395,11 +409,7 @@ export default async (req: Request, context: Context) => {
     );
     linesText.push(`💳 *Pago:* ${PAYMENT_LABELS[paymentMethod]}`);
     linesText.push(SERVICE_DISPLAY[deliveryType]);
-    linesText.push(`👤 *Nombre:* ${cleanName}`);
 
-    if (deliveryType === "delivery" || paymentMethod !== "efectivo") {
-      linesText.push("");
-    }
     if (deliveryType === "delivery") {
       linesText.push("📍 Envío mi ubicación.");
     }
@@ -407,15 +417,21 @@ export default async (req: Request, context: Context) => {
       linesText.push("📸 Envío mi comprobante.");
     }
 
+    linesText.push("");
+    linesText.push(`👤 *Nombre:* ${cleanName}`);
+    if (cleanAddress) {
+      linesText.push(`🏠 *Dirección:* ${cleanAddress}`);
+    }
+
     const whatsappMessage = linesText.join("\n");
 
     const insertedOrder = await sql`
       INSERT INTO orders (
-        order_code, customer_name, delivery_type, payment_method, status,
+        order_code, customer_name, customer_address, delivery_type, payment_method, status,
         total_eur, rate_bs_eur, rate_cop_eur, total_bs, total_cop,
         items_count, whatsapp_message, ip_hash
       ) VALUES (
-        ${orderCode}, ${cleanName}, ${deliveryType}, ${paymentMethod}, 'enviado',
+        ${orderCode}, ${cleanName}, ${cleanAddress}, ${deliveryType}, ${paymentMethod}, 'enviado',
         ${orderTotalEur}, ${rateBsEur}, ${rateCopEur}, ${orderTotalBs}, ${orderTotalCop},
         ${totalCount}, ${whatsappMessage}, ${ipHash}
       )

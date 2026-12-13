@@ -31,6 +31,7 @@ export default async (req: Request, context: Context) => {
         o.id,
         o.order_code AS "orderCode",
         o.customer_name AS "customerName",
+        o.customer_address AS "customerAddress",
         o.delivery_type AS "deliveryType",
         o.payment_method AS "paymentMethod",
         o.status,
@@ -44,6 +45,7 @@ export default async (req: Request, context: Context) => {
         AND (
           ${search} = ''
           OR LOWER(o.customer_name) LIKE ${"%" + search + "%"}
+          OR LOWER(o.customer_address) LIKE ${"%" + search + "%"}
           OR LOWER(o.order_code) LIKE ${"%" + search + "%"}
         )
       ORDER BY o.created_at DESC

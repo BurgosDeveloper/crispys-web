@@ -302,6 +302,7 @@ async function main() {
       id SERIAL PRIMARY KEY,
       order_code VARCHAR(24) UNIQUE NOT NULL,
       customer_name VARCHAR(80) NOT NULL,
+      customer_address VARCHAR(200) NOT NULL DEFAULT '',
       delivery_type VARCHAR(16) NOT NULL,
       status VARCHAR(24) NOT NULL DEFAULT 'enviado',
       total_eur NUMERIC(10, 2) NOT NULL,

@@ -8,6 +8,7 @@ interface OrderRow {
   id: number;
   orderCode: string;
   customerName: string;
+  customerAddress?: string;
   deliveryType: "delivery" | "pickup" | "dine_in";
   paymentMethod?: PaymentMethod;
   status: "enviado" | "en_preparacion" | "completado" | "cancelado";
@@ -92,10 +93,11 @@ export function AdminOrdersTab() {
   };
 
   const downloadCsv = () => {
-    const header = ["Codigo", "Cliente", "Entrega", "Pago", "Estado", "Total EUR", "Total Bs", "Total COP", "Fecha"];
+    const header = ["Codigo", "Cliente", "Direccion", "Entrega", "Pago", "Estado", "Total EUR", "Total Bs", "Total COP", "Fecha"];
     const rows = orders.map((o) => [
       o.orderCode,
       `"${o.customerName.replace(/"/g, '""')}"`,
+      `"${(o.customerAddress ?? "").replace(/"/g, '""')}"`,
       SERVICE_LABELS[o.deliveryType] ?? o.deliveryType,
       getPaymentMethodInfo(o.paymentMethod ?? "efectivo").label,
       STATUS_LABELS[o.status].label,
@@ -213,6 +215,11 @@ export function AdminOrdersTab() {
                   <p className="mt-1 text-xs text-[#C9C3B8]">
                     {new Date(order.createdAt).toLocaleString("es-VE")}
                   </p>
+                  {order.customerAddress ? (
+                    <p className="mt-1 text-xs font-medium text-[#E8A824]">
+                      📍 {order.customerAddress}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">

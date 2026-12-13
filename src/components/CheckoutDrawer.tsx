@@ -66,6 +66,7 @@ export function CheckoutDrawer({
   onOrderSuccess,
 }: CheckoutDrawerProps) {
   const [customerName, setCustomerName] = useState("");
+  const [customerAddress, setCustomerAddress] = useState("");
   const [deliveryType, setDeliveryType] = useState<DeliveryType>("delivery");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pago_movil");
   const [honeypot, setHoneypot] = useState("");
@@ -92,6 +93,7 @@ export function CheckoutDrawer({
     if (confirmation) {
       setConfirmation(null);
       setCustomerName("");
+      setCustomerAddress("");
     }
     setErrorMsg("");
     onClose();
@@ -107,6 +109,13 @@ export function CheckoutDrawer({
       return;
     }
 
+    const requiresAddress = deliveryType !== "dine_in";
+    const cleanAddress = customerAddress.trim();
+    if (requiresAddress && cleanAddress.length < 3) {
+      setErrorMsg("Escribe tu dirección.");
+      return;
+    }
+
     if (items.length === 0) {
       setErrorMsg("Agrega al menos un producto primero.");
       return;
@@ -119,6 +128,7 @@ export function CheckoutDrawer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerName: cleanName,
+          customerAddress: requiresAddress ? cleanAddress : "",
           deliveryType,
           paymentMethod,
           sessionId: getSessionId(),
@@ -264,7 +274,31 @@ export function CheckoutDrawer({
                 </div>
 
                 <div className="text-left">
-                  {deliveryType === "delivery" ? (
+                  {deliveryType !== "dine_in" && (
+                  <div>
+                    <label
+                      htmlFor="customer-address"
+                      className="mb-1.5 block text-xs font-bold text-[#1F1F1F]"
+                    >
+                      Tu dirección
+                    </label>
+                    <div className="flex items-center gap-2 rounded-[4px] border border-[#D4D4D8] bg-white px-3 py-2.5 focus-within:border-[#171717]">
+                      <MapPin className="h-4 w-4 shrink-0 text-[#6B6B6B]" />
+                      <input
+                        id="customer-address"
+                        type="text"
+                        required
+                        maxLength={180}
+                        placeholder="Ej: Av. Principal, Casa 12"
+                        value={customerAddress}
+                        onChange={(e) => setCustomerAddress(e.target.value)}
+                        className="w-full bg-transparent text-sm text-[#1F1F1F] placeholder-[#9E9EA8] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {deliveryType === "delivery" ? (
                     <DeliveryLocationBanner />
                   ) : deliveryType === "pickup" ? (
                     <PickupReadyBanner />
@@ -595,6 +629,30 @@ export function CheckoutDrawer({
                     </button>
                   </div>
                 </div>
+
+                {deliveryType !== "dine_in" && (
+                  <div>
+                    <label
+                      htmlFor="customer-address"
+                      className="mb-1.5 block text-xs font-bold text-[#1F1F1F]"
+                    >
+                      Tu dirección
+                    </label>
+                    <div className="flex items-center gap-2 rounded-[4px] border border-[#D4D4D8] bg-white px-3 py-2.5 focus-within:border-[#171717]">
+                      <MapPin className="h-4 w-4 shrink-0 text-[#6B6B6B]" />
+                      <input
+                        id="customer-address"
+                        type="text"
+                        required
+                        maxLength={180}
+                        placeholder="Ej: Av. Principal, Casa 12"
+                        value={customerAddress}
+                        onChange={(e) => setCustomerAddress(e.target.value)}
+                        className="w-full bg-transparent text-sm text-[#1F1F1F] placeholder-[#9E9EA8] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {deliveryType === "delivery" ? (
                   <DeliveryLocationBanner />

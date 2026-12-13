@@ -483,6 +483,7 @@ export function ProductModal({
               src={item.imageUrl}
               alt={item.name}
               width={560}
+              eager
               className="mx-auto aspect-square w-full max-w-[260px] rounded-[4px] sm:max-w-full"
             />
           </div>

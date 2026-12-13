@@ -73,13 +73,20 @@ async function runMigrations() {
         WHERE table_schema = 'public'
           AND table_name = 'order_items'
           AND column_name = 'selected_proteins'
-      ) AS has_selected_proteins
+      ) AS has_selected_proteins,
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'orders'
+          AND column_name = 'customer_address'
+      ) AS has_customer_address
   `;
 
   if (
     schemaCheck[0]?.has_toppings &&
     schemaCheck[0]?.has_proteins &&
-    schemaCheck[0]?.has_selected_proteins
+    schemaCheck[0]?.has_selected_proteins &&
+    schemaCheck[0]?.has_customer_address
   ) {
     await applyPngImageUpgrades(sql);
     return;
@@ -110,6 +117,7 @@ async function runMigrations() {
       id SERIAL PRIMARY KEY,
       order_code VARCHAR(24) UNIQUE NOT NULL,
       customer_name VARCHAR(80) NOT NULL,
+      customer_address VARCHAR(200) NOT NULL DEFAULT '',
       delivery_type VARCHAR(16) NOT NULL,
       status VARCHAR(24) NOT NULL DEFAULT 'enviado',
       total_eur NUMERIC(10, 2) NOT NULL,
@@ -223,6 +231,7 @@ async function runMigrations() {
   await sql`ALTER TABLE order_items ADD COLUMN IF NOT EXISTS flavor VARCHAR(60) NOT NULL DEFAULT ''`;
   await sql`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS rate_bs_eur NUMERIC(12, 2) NOT NULL DEFAULT 60.00`;
   await sql`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS rate_cop_eur NUMERIC(12, 2) NOT NULL DEFAULT 4500.00`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_address VARCHAR(200) NOT NULL DEFAULT ''`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(32) NOT NULL DEFAULT 'efectivo'`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS rate_bs_eur NUMERIC(12, 2) NOT NULL DEFAULT 60.00`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS rate_cop_eur NUMERIC(12, 2) NOT NULL DEFAULT 4500.00`;
