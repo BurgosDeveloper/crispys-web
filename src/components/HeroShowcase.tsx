@@ -74,7 +74,7 @@ export function HeroShowcase({
           </div>
 
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            CRISPYS BURGER
+            CRISPYS
           </h1>
 
           <p className="mt-2 max-w-xl text-sm text-white/80 sm:mx-0 sm:text-base mx-auto">
