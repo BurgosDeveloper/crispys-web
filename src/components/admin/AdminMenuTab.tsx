@@ -31,18 +31,18 @@ const CATEGORY_LABELS: Record<MenuItem["category"], string> = {
 };
 
 const AVAILABLE_PHOTOS = [
-  "/images/menu/DSC_0956.jpg",
-  "/images/menu/DSC_0969.jpg",
-  "/images/menu/DSC_0982.jpg",
-  "/images/menu/DSC_0987.jpg",
-  "/images/menu/DSC_0989.jpg",
-  "/images/menu/DSC_0994.jpg",
-  "/images/menu/DSC_0998.jpg",
-  "/images/menu/DSC_1035.jpg",
-  "/images/menu/DSC_1040.jpg",
-  "/images/menu/DSC_1068.jpg",
-  "/images/menu/supersmash.jpg",
-  "/images/menu/tasty.jpg",
+  "/images/menu/burger-crispys.jpg",
+  "/images/menu/burger-bistro.jpg",
+  "/images/menu/burger-mixtura.jpg",
+  "/images/menu/burger-mr-pork.jpg",
+  "/images/menu/burger-house.jpg",
+  "/images/menu/papas-crisps.jpg",
+  "/images/menu/burger-3-0.jpg",
+  "/images/menu/burger-street.jpg",
+  "/images/menu/burger-chicken-grill.jpg",
+  "/images/menu/nuggets-crisps.jpg",
+  "/images/menu/burger-supersmash.jpg",
+  "/images/menu/burger-tasty.jpg",
   "/images/menu/queso.png",
   "/images/menu/tocineta.png",
   "/images/menu/refresco-350ml.png",
@@ -79,7 +79,7 @@ function createDraftForCategory(category: MenuItem["category"]): DraftItem {
         ? "/images/menu/refresco-350ml.png"
         : isBurger
           ? "item:burger-new"
-          : "/images/menu/DSC_0994.jpg",
+          : "/images/menu/papas-crisps.jpg",
     badge: "",
     supportsToppings: isBurger,
     supportsFries: isBurger,

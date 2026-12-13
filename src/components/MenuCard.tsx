@@ -42,13 +42,13 @@ export const MenuCard = memo(function MenuCard({
         !item.available ? "opacity-60" : ""
       }`}
     >
-      {/* Foto cuadrada/vertical a la izquierda */}
-      <div className="relative w-[136px] shrink-0 bg-[#FAFAFA] sm:w-[150px]">
+      {/* Foto 1:1 calibrada a la izquierda (siempre misma escala visual) */}
+      <div className="relative flex w-[136px] shrink-0 items-center justify-center bg-white p-1.5 sm:w-[152px] sm:p-2">
         <CrispyImage
           src={item.imageUrl}
           alt={item.name}
           width={360}
-          className="h-full w-full"
+          className="aspect-square w-full"
         />
         {!item.available && (
           <span className="absolute top-2 left-2 rounded-[4px] bg-[#171717]/85 px-2 py-0.5 text-[10px] font-semibold text-white">

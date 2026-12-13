@@ -52,7 +52,7 @@ const SECTION_ORDER: Array<Exclude<CategoryKey, "all">> = [
   "drinks",
 ];
 
-const MENU_CACHE_KEY = "crispys_menu_v2";
+const MENU_CACHE_KEY = "crispys_menu_v3";
 
 function readCachedMenu(): {
   items?: MenuItem[];

@@ -36,8 +36,20 @@ async function applyPngImageUpgrades(sql: ReturnType<typeof getSql>) {
     ["refresco-2lt", "/images/menu/refresco-2lt.png", "drink:bottle-2l"],
     ["agua-mineral", "/images/menu/agua.png", "drink:water"],
     ["lata", "/images/menu/lata.png", "drink:can"],
-    ["super-smash", "/images/menu/supersmash.jpg", "item:burger-new"],
-    ["tasty", "/images/menu/tasty.jpg", "item:burger-new"],
+    ["super-smash", "/images/menu/burger-supersmash.jpg", "item:burger-new"],
+    ["super-smash", "/images/menu/burger-supersmash.jpg", "/images/menu/supersmash.jpg"],
+    ["tasty", "/images/menu/burger-tasty.jpg", "item:burger-new"],
+    ["tasty", "/images/menu/burger-tasty.jpg", "/images/menu/tasty.jpg"],
+    ["bistro", "/images/menu/burger-bistro.jpg", "/images/menu/DSC_0969.jpg"],
+    ["crispys", "/images/menu/burger-crispys.jpg", "/images/menu/DSC_0956.jpg"],
+    ["chicken-grill", "/images/menu/burger-chicken-grill.jpg", "/images/menu/DSC_1040.jpg"],
+    ["mr-pork", "/images/menu/burger-mr-pork.jpg", "/images/menu/DSC_0987.jpg"],
+    ["street", "/images/menu/burger-street.jpg", "/images/menu/DSC_1035.jpg"],
+    ["mixtura", "/images/menu/burger-mixtura.jpg", "/images/menu/DSC_0982.jpg"],
+    ["house", "/images/menu/burger-house.jpg", "/images/menu/DSC_0989.jpg"],
+    ["3-0", "/images/menu/burger-3-0.jpg", "/images/menu/DSC_0998.jpg"],
+    ["nuggets", "/images/menu/nuggets-crisps.jpg", "/images/menu/DSC_1068.jpg"],
+    ["racion-papas", "/images/menu/papas-crisps.jpg", "/images/menu/DSC_0994.jpg"],
   ] as const;
 
   for (const [slug, newUrl, oldUrl] of pngUpgrades) {

@@ -32,7 +32,7 @@ const INITIAL_MENU = [
     description:
       "Carne de novillo, salsa de la casa, queso, tocineta, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_0969.jpg",
+    image_url: "/images/menu/burger-bistro.jpg",
     badge: null,
     supports_toppings: true,
     supports_fries: true,
@@ -46,7 +46,7 @@ const INITIAL_MENU = [
     description:
       "Pollo crispy crujiente, salsa de la casa, queso, tocineta, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_0956.jpg",
+    image_url: "/images/menu/burger-crispys.jpg",
     badge: "LA FAVORITA",
     supports_toppings: true,
     supports_fries: true,
@@ -60,7 +60,7 @@ const INITIAL_MENU = [
     description:
       "Pechuga de pollo a la plancha, salsa de la casa, queso, tocineta, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_1040.jpg",
+    image_url: "/images/menu/burger-chicken-grill.jpg",
     badge: null,
     supports_toppings: true,
     supports_fries: true,
@@ -74,7 +74,7 @@ const INITIAL_MENU = [
     description:
       "Chuleta de cerdo ahumada, salsa de la casa, queso, tocineta, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_0987.jpg",
+    image_url: "/images/menu/burger-mr-pork.jpg",
     badge: null,
     supports_toppings: true,
     supports_fries: true,
@@ -88,7 +88,7 @@ const INITIAL_MENU = [
     description:
       "Carne mechada jugosa, salsa de la casa, queso, tocineta, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_1035.jpg",
+    image_url: "/images/menu/burger-street.jpg",
     badge: null,
     supports_toppings: true,
     supports_fries: true,
@@ -102,7 +102,7 @@ const INITIAL_MENU = [
     description:
       "Doble smash de carne, doble tocineta, doble queso, pepinillos y salsa smash.",
     price_eur: 7.0,
-    image_url: "/images/menu/supersmash.jpg",
+    image_url: "/images/menu/burger-supersmash.jpg",
     badge: null,
     supports_toppings: true,
     supports_fries: true,
@@ -116,7 +116,7 @@ const INITIAL_MENU = [
     description:
       "Doble smash de carne, doble queso, tocineta, lechuga, tomate, cebolla y salsa tasty.",
     price_eur: 7.0,
-    image_url: "/images/menu/tasty.jpg",
+    image_url: "/images/menu/burger-tasty.jpg",
     badge: null,
     supports_toppings: true,
     supports_fries: true,
@@ -132,7 +132,7 @@ const INITIAL_MENU = [
     description:
       "Carne de novillo, pollo crispy, doble queso, doble tocineta, salsa de la casa, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 9.0,
-    image_url: "/images/menu/DSC_0982.jpg",
+    image_url: "/images/menu/burger-mixtura.jpg",
     badge: "DOBLE SABOR",
     supports_toppings: true,
     supports_fries: true,
@@ -146,7 +146,7 @@ const INITIAL_MENU = [
     description:
       "Pollo crispy, chuleta ahumada, doble queso, doble tocineta, salsa de la casa, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 9.0,
-    image_url: "/images/menu/DSC_0989.jpg",
+    image_url: "/images/menu/burger-house.jpg",
     badge: "ESPECIAL",
     supports_toppings: true,
     supports_fries: true,
@@ -160,7 +160,7 @@ const INITIAL_MENU = [
     description:
       "Carne de novillo, pollo crispy, chuleta ahumada, triple queso y triple tocineta, salsa de la casa, papas ralladas, huevo frito, lechuga, tomate y cebolla.",
     price_eur: 10.0,
-    image_url: "/images/menu/DSC_0998.jpg",
+    image_url: "/images/menu/burger-3-0.jpg",
     badge: "TRIPLE",
     supports_toppings: true,
     supports_fries: true,
@@ -175,7 +175,7 @@ const INITIAL_MENU = [
     category: "nuggets",
     description: "6 nuggets de pollo dorados y crujientes, acompañados de papas fritas.",
     price_eur: 7.0,
-    image_url: "/images/menu/DSC_1068.jpg",
+    image_url: "/images/menu/nuggets-crisps.jpg",
     badge: "CON PAPAS",
     supports_toppings: false,
     supports_fries: false,
@@ -213,7 +213,7 @@ const INITIAL_MENU = [
     category: "extras",
     description: "Cajita de papas fritas crujientes recién hechas.",
     price_eur: 2.0,
-    image_url: "/images/menu/DSC_0994.jpg",
+    image_url: "/images/menu/papas-crisps.jpg",
     badge: null,
     supports_toppings: false,
     supports_fries: false,

@@ -478,12 +478,12 @@ export function ProductModal({
           </button>
 
           {/* Columna izquierda: Foto de estudio 1:1 en escritorio */}
-          <div className="bg-[#FAFAFA] p-4 sm:col-span-5 sm:flex sm:items-center sm:justify-center sm:border-r sm:border-[#E3E3E6] sm:p-6">
+          <div className="bg-white p-4 sm:col-span-5 sm:flex sm:items-center sm:justify-center sm:border-r sm:border-[#E3E3E6] sm:p-6">
             <CrispyImage
               src={item.imageUrl}
               alt={item.name}
               width={560}
-              className="mx-auto aspect-square w-full max-w-[260px] rounded-[4px] border border-[#EAEAEF] sm:max-w-full"
+              className="mx-auto aspect-square w-full max-w-[260px] rounded-[4px] sm:max-w-full"
             />
           </div>
 
