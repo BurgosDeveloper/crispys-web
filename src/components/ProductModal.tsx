@@ -465,7 +465,7 @@ export function ProductModal({
           exit={{ y: 24, opacity: 0 }}
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           onClick={(e) => e.stopPropagation()}
-          className="relative flex max-h-[92vh] w-full max-w-[980px] flex-col overflow-hidden rounded-t-[10px] bg-white text-[#1F1F1F] shadow-2xl will-change-transform sm:grid sm:max-h-[88vh] sm:grid-cols-12 sm:rounded-[8px]"
+          className="relative flex max-h-[92vh] w-full max-w-[980px] flex-col overflow-hidden rounded-t-[10px] bg-white text-[#1F1F1F] shadow-2xl will-change-transform sm:grid sm:h-[min(88vh,740px)] sm:max-h-[88vh] sm:grid-cols-12 sm:grid-rows-[minmax(0,1fr)] sm:rounded-[8px]"
         >
           {/* Botón cerrar arriba derecha */}
           <button
@@ -478,18 +478,18 @@ export function ProductModal({
           </button>
 
           {/* Columna izquierda: Foto de estudio 1:1 en escritorio */}
-          <div className="bg-white p-4 sm:col-span-5 sm:flex sm:items-center sm:justify-center sm:border-r sm:border-[#E3E3E6] sm:p-6">
+          <div className="bg-white p-4 sm:col-span-5 sm:flex sm:h-full sm:items-center sm:justify-center sm:border-r sm:border-[#E3E3E6] sm:p-6">
             <CrispyImage
               src={item.imageUrl}
               alt={item.name}
               width={560}
               eager
-              className="mx-auto aspect-square w-full max-w-[260px] rounded-[4px] sm:max-w-full"
+              className="mx-auto aspect-square w-full max-w-[240px] rounded-[4px] sm:max-w-[340px]"
             />
           </div>
 
           {/* Columna derecha: Información + opciones + barra inferior */}
-          <div className="flex min-h-0 flex-1 flex-col sm:col-span-7">
+          <div className="flex min-h-0 flex-1 flex-col sm:col-span-7 sm:h-full sm:min-h-0">
             <div ref={scrollRef} className="drawer-scroll-layer flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
               {/* Switcher por unidad para 2+ burgers/nuggets */}
               {isBurgerOrNuggets && units.length > 1 && (
